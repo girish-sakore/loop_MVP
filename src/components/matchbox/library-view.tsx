@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ThemePicker from "./theme-picker";
 
 export interface LibraryEdition {
   id: string;
   title: string;
   category: string;
-  /** ISO date YYYY-MM-DD */
   publishedAt?: string;
   weekLabel?: string;
   order: number;
@@ -32,20 +31,22 @@ const shortDate = (value?: string) => {
   return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y, m, d)));
 };
 
-export default function LibraryView({ editions, premiumUser }: { editions: LibraryEdition[], premiumUser: boolean }) {
-
+export default function LibraryView({ editions, premiumUser }: { editions: LibraryEdition[]; premiumUser: boolean }) {
   const categories = useMemo(() => Array.from(new Set(editions.map((e) => e.category))), [editions]);
   const catIndex = (c: string) => Math.max(0, categories.indexOf(c));
 
   const byDay = useMemo(() => {
     const map = new Map<string, LibraryEdition[]>();
-    editions.forEach((e) => { if (e.publishedAt) map.set(e.publishedAt, [...(map.get(e.publishedAt) ?? []), e]); });
+    editions.forEach((e) => {
+      if (e.publishedAt) map.set(e.publishedAt, [...(map.get(e.publishedAt) ?? []), e]);
+    });
     return map;
   }, [editions]);
 
   const monthKeys = useMemo(() => {
     const ms = Array.from(byDay.keys()).map((k) => { const { y, m } = parse(k); return y * 12 + m; });
-    const now = new Date(); const cur = now.getFullYear() * 12 + now.getMonth();
+    const now = new Date();
+    const cur = now.getFullYear() * 12 + now.getMonth();
     return ms.length ? { min: Math.min(...ms), max: Math.max(...ms) } : { min: cur, max: cur };
   }, [byDay]);
 
@@ -53,20 +54,30 @@ export default function LibraryView({ editions, premiumUser }: { editions: Libra
   const [cat, setCat] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
 
+  // "Today" is only known on the client, so set it after mount.
+  // This avoids server/client hydration mismatches around midnight or across timezones.
+  const [today, setToday] = useState<string | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    setToday(key(now.getFullYear(), now.getMonth(), now.getDate()));
+  }, []);
+
   const y = Math.floor(ym / 12), m = ym % 12;
   const first = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
   const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const now = new Date();
-  const today = key(now.getFullYear(), now.getMonth(), now.getDate());
 
-  const list = editions
-    .filter((e) => !cat || e.category === cat)
-    .slice()
-    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || a.order - b.order);
+  const list = useMemo(
+    () =>
+      editions
+        .filter((e) => !cat || e.category === cat)
+        .slice()
+        .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") || a.order - b.order),
+    [editions, cat]
+  );
 
   const selEditions = sel ? byDay.get(sel) : undefined;
   const detail = selEditions?.length
-    ? `${selEditions.map((e) => `Nº ${pad3(e.order)} · ${e.category} · ${e.title}`).join("  |  ")}`
+    ? selEditions.map((e) => `Nº ${pad3(e.order)} · ${e.category} · ${e.title}`).join("  |  ")
     : "Tap a day to open its edition.";
 
   return (
@@ -112,11 +123,22 @@ export default function LibraryView({ editions, premiumUser }: { editions: Libra
 
       <div className="library-section-title">Topics</div>
       <div className="library-chips" id="picker">
-        <button className={`chip ${cat === null ? "on" : ""}`} aria-pressed={cat === null} style={{ ["--c" as string]: "var(--mb-red)", ["--f" as string]: "var(--mb-cream)" }} onClick={() => setCat(null)}>
+        <button
+          className={`chip ${cat === null ? "on" : ""}`}
+          aria-pressed={cat === null}
+          style={{ ["--c" as string]: "var(--mb-red)", ["--f" as string]: "var(--mb-cream)" }}
+          onClick={() => setCat(null)}
+        >
           <span className="cn">{editions.length}</span>All
         </button>
         {categories.map((c) => (
-          <button key={c} className={`chip ${cat === c ? "on" : ""}`} aria-pressed={cat === c} style={typeStyle(c, catIndex(c))} onClick={() => setCat(c)}>
+          <button
+            key={c}
+            className={`chip ${cat === c ? "on" : ""}`}
+            aria-pressed={cat === c}
+            style={typeStyle(c, catIndex(c))}
+            onClick={() => setCat(c)}
+          >
             <span className="cn">{editions.filter((e) => e.category === c).length}</span>{c}
           </button>
         ))}
@@ -125,7 +147,12 @@ export default function LibraryView({ editions, premiumUser }: { editions: Libra
       <div className="library-section-title">{cat ? `${cat} editions` : "Latest editions"}</div>
       <div className="library-list" id="orders">
         {list.length ? list.map((e) => (
-          <Link key={e.id} href={e.locked ? "/pricing" : e.href} className={`gr${e.locked ? " locked" : ""}`} aria-label={e.locked ? `Unlock ${e.title} with Premium` : undefined}>
+          <Link
+            key={e.id}
+            href={e.locked ? "/pricing" : e.href}
+            className={`gr${e.locked ? " locked" : ""}`}
+            aria-label={e.locked ? `Unlock ${e.title} with Premium` : undefined}
+          >
             <span className="gb" style={typeStyle(e.category, catIndex(e.category))}>{pad3(e.order)}</span>
             <span className="gm"><b>{e.title}</b><small>{e.category} · {shortDate(e.publishedAt)} · {e.games} {e.games === 1 ? "game" : "games"}</small></span>
             {e.locked && <span className="material-symbols-outlined library-lock" aria-hidden="true">lock</span>}
