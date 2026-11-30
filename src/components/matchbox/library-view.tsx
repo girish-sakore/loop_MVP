@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import ThemePicker from "./theme-picker";
+import { useMemo, useState } from "react";
 
 export interface LibraryEdition {
   id: string;
