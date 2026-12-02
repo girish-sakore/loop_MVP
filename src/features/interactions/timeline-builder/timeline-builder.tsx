@@ -322,7 +322,22 @@ export function TimelineBuilder({
                 <span>{tl.pendingIds.length} left</span>
                 <HintButton group={group} onOpen={handleHint} disabled={hintDisabled} />
               </div>
-              <EventCard event={currentCandidate} index={placedEvents.length} />
+
+              {/* tap the unplaced card to read its details */}
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Open event details"
+                onClick={() => setSelectedEvent(currentCandidate)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedEvent(currentCandidate);
+                  }
+                }}
+              >
+                <EventCard event={currentCandidate} index={placedEvents.length} />
+              </div>
               <button
                 type="button"
                 onClick={checkGuess}
@@ -435,9 +450,7 @@ function TimelineRow({ event, index, status, draggable, onOpen, onRemove }: { ev
         <button type="button" onClick={(clickEvent) => { clickEvent.stopPropagation(); onRemove(); }} className={`absolute right-1.5 top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#0b0b0f] bg-[#fffdf7] text-[#0b0b0f] transition active:scale-95 ${status === "wrong" ? "bg-[#ff7f94]" : "hover:bg-[#ffb1bd]"}`} aria-label="Remove event from timeline">
           <span className="material-symbols-outlined text-[16px]">{status === "wrong" ? "cancel" : "close"}</span>
         </button>
-      ) : (
-        <span className="material-symbols-outlined absolute right-1.5 top-2 rounded-full bg-[#fffdf7] text-[22px] text-[#85cb57]">check_circle</span>
-      )}
+      ) : (null)}
     </div>
   );
 }

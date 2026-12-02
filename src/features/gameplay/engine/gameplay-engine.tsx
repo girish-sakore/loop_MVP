@@ -19,6 +19,7 @@ import {
   progressStorageKey,
   restoreSnapshot,
   saveSnapshot,
+  type AnswerResults,
   type GameplaySnapshot,
   type InteractionState,
   type StoredProgress,
@@ -28,6 +29,8 @@ import { createHintsApi } from "@/features/gameplay/hints/api";
 import { buildHintPlan, usageKey } from "@/features/gameplay/hints/registry";
 import { closePreviewTab } from "@/features/gameplay/preview/close-preview";
 import { deckStages, nextIndexAfterStage } from "@/features/gameplay/engine/deck";
+import { assetUrl } from "@/lib/assets";
+import { collectImages } from "@/lib/image-refs";
 
 interface GameplayEngineProps {
   editionId: string;
@@ -46,6 +49,68 @@ interface GameplayEngineProps {
 }
 
 const EMPTY: string[] = [];
+const IMAGE_PREFETCH_CONCURRENCY = 2;
+const IMAGE_PREFETCH_STAGE_WINDOW = 3; // Current stage plus the next two.
+
+// Kept for the lifetime of the gameplay bundle so a retry, replay, or React
+// remount never starts another request for an image that was already warmed.
+const requestedImageUrls = new Set<string>();
+
+function prefetchImages(urls: readonly string[]) {
+  const pending = urls.filter((url) => {
+    if (requestedImageUrls.has(url)) return false;
+    requestedImageUrls.add(url);
+    return true;
+  });
+  let next = 0;
+
+  function loadNext() {
+    const src = pending[next++];
+    if (!src) return;
+
+    const image = new window.Image();
+    image.decoding = "async";
+    image.onload = loadNext;
+    image.onerror = loadNext;
+    image.src = src;
+  }
+
+  for (let index = 0; index < Math.min(IMAGE_PREFETCH_CONCURRENCY, pending.length); index += 1) {
+    loadNext();
+  }
+}
+
+/**
+ * ColorMatch used to submit one stage-level answer. A saved board that was
+ * already passed during that version has no clue ledger for completion to
+ * persist. Repair only that unambiguous, fully-passed final stage.
+ */
+function repairPassedColorMatchLedger(
+  stage: Stage | undefined,
+  stagePassed: boolean,
+  answerResults: AnswerResults,
+): AnswerResults {
+  if (!stagePassed || stage?.type !== "color-match" || !Array.isArray(stage.clues)) return answerResults;
+
+  const questionIds = stage.clues.map((clue) => `${stage.id}:${clue.id}`);
+  if (questionIds.every((questionId) => answerResults[questionId])) return answerResults;
+
+  const repaired = { ...answerResults };
+  // Remove the old all-or-nothing answer if this node was started before the
+  // clue-level ledger was introduced.
+  delete repaired[stage.id];
+
+  const updatedAt = Date.now();
+  const points = stage.clues.length > 0 ? stage.points / stage.clues.length : 0;
+  for (const clue of stage.clues) {
+    repaired[`${stage.id}:${clue.id}`] = {
+      isCorrect: true,
+      points: clue.points ?? points,
+      updatedAt,
+    };
+  }
+  return repaired;
+}
 
 export function GameplayEngine({
   editionId, nodeId, userId, stages, initialStage = 0, initialProgress, mode = "normal", preview = false, exitHref, summaryHref = "", editionTitle , inputMode}: GameplayEngineProps) {
@@ -64,6 +129,7 @@ export function GameplayEngine({
     currentStage,
     attemptsRemaining,
     answerResults,
+    stagePassed,
     completed,
     hintsUsed,
     interactionState,
@@ -85,6 +151,21 @@ export function GameplayEngine({
   const sessionKey = isReplay ? `${gameplayKey}:replay` : gameplayKey;
   const introDismissed = introState?.key === sessionKey ? introState.dismissed : false;
   const ready = initializedKey === sessionKey;
+  const imageUrlsToPrefetch = useMemo(
+    () => [...new Set(
+      collectImages(stages.slice(currentStage, currentStage + IMAGE_PREFETCH_STAGE_WINDOW))
+        .map(assetUrl),
+    )],
+    [currentStage, stages],
+  );
+
+  // The first run is while the guide is visible. On later substages this moves
+  // forward with the player, keeping upcoming image-heavy screens ready
+  // without downloading a whole long game upfront.
+  useEffect(() => {
+    if (!ready) return;
+    prefetchImages(imageUrlsToPrefetch);
+  }, [imageUrlsToPrefetch, ready]);
 
   const applySnapshot = useCallback((snapshot: GameplaySnapshot) => {
     restore(snapshot);
@@ -202,15 +283,16 @@ export function GameplayEngine({
     if (preview) return;
     if (isReplay) return;
     flush();
+    const completionResults = repairPassedColorMatchLedger(stage, stagePassed, answerResults);
     await fetch("/api/progress/complete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // The completion route derives persisted totals and score from this
       // per-question ledger; summary counters are intentionally not trusted.
-      body: JSON.stringify({ editionId, nodeId, answerResults }),
+      body: JSON.stringify({ editionId, nodeId, answerResults: completionResults }),
     }).catch(() => { });
     try { localStorage.removeItem(gameplayKey); } catch { /* storage blocked */ }
-  }, [editionId, nodeId, preview, answerResults, gameplayKey, flush, isReplay]);
+  }, [editionId, nodeId, preview, stage, stagePassed, answerResults, gameplayKey, flush, isReplay]);
 
   useEffect(() => {
     if (!ready) return;

@@ -1,7 +1,10 @@
 // features/summery/build-summary-items.ts
 import type { AnswerResults } from "@/features/gameplay/progress/resume";
-import { matchPairQuestionId, timelineQuestionId } from "@/features/gameplay/scoring";
-
+import {
+  colorMatchQuestionId,
+  matchPairQuestionId,
+  timelineQuestionId,
+} from "@/features/gameplay/scoring";
 export type SummaryItem = {
   id: string; // also the key into answerResults for timeline cards
   question: string | null;
@@ -161,23 +164,25 @@ export function buildSummaryItems(
       const items: RawItem[] = children ? children.filter(isObj) : [s];
       const isStage = !children;
 
-      for (const item of items) {
+            for (const item of items) {
+        const itemId = str(item.id) ?? s.id;
+        const resultId =
+          node.type === "color-match"
+            ? colorMatchQuestionId(s.id, itemId)
+            : node.type === "match-pairs"
+              ? matchPairQuestionId(s.id, itemId)
+              : s.id;
+        // Stage-level cards use the stage result; per-item games look up their own key.
+        const itemResult = isStage ? r : results?.[resultId];
         const summary = readSummary(item);
         if (!summary) continue;
-        const itemId = str(item.id) ?? s.id;
-        const pairQuestionId = node.type === "match-pairs"
-          ? matchPairQuestionId(s.id, itemId)
-          : itemId;
         out.push({
-          id: pairQuestionId,
+          id: resultId,
           question: SHOW_QUESTION.has(node.type) ? str(s.question) : null,
           headline: getHeadline(item),
           body: summary.body,
           sources: summary.sources,
-          correct: node.type === "match-pairs"
-            ? results?.[pairQuestionId]?.isCorrect ?? null
-            // one result per sub-stage, so only stage-level cards get a badge
-            : isStage && r ? r.isCorrect : null,
+          correct: itemResult ? itemResult.isCorrect : null,
         });
       }
     }
