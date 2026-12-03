@@ -6,6 +6,7 @@ type StageLike = {
   points: number;
   events?: unknown;
   clues?: unknown;
+  pairs?: unknown;
 };
 
 type TimelineEventLike = { id: string; order: number };
@@ -13,6 +14,7 @@ type ColorMatchClueLike = { id: string; points?: number };
 
 export const timelineQuestionId = (stageId: string, eventId: string) => `${stageId}:${eventId}`;
 export const colorMatchQuestionId = (stageId: string, clueId: string) => `${stageId}:${clueId}`;
+export const matchPairQuestionId = (stageId: string, pairId: string) => `${stageId}:${pairId}`;
 
 const isNonNegativeInteger = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -54,6 +56,20 @@ function readColorMatchClues(value: unknown): ColorMatchClueLike[] | null {
   return new Set(clues.map((clue) => clue.id)).size === clues.length ? clues : null;
 }
 
+function readMatchPairIds(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+
+  const ids: string[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const { id } = raw as { id?: unknown };
+    if (typeof id !== "string" || id.length === 0) return null;
+    ids.push(id);
+  }
+
+  return new Set(ids).size === ids.length ? ids : null;
+}
+
 function timelineQuestions(stage: StageLike): Question[] | null {
   const events = readTimelineEvents(stage.events);
   if (!events) return null;
@@ -80,9 +96,21 @@ function colorMatchQuestions(stage: StageLike): Question[] | null {
   }));
 }
 
+function matchPairQuestions(stage: StageLike): Question[] | null {
+  const pairIds = readMatchPairIds(stage.pairs);
+  if (!pairIds) return null;
+  // Remainder goes to the first authored pairs: 10 pts over 3 pairs = 4, 3, 3.
+  const points = splitPoints(stage.points, pairIds.length);
+  return pairIds.map((pairId, index) => ({
+    id: matchPairQuestionId(stage.id, pairId),
+    points: points[index],
+  }));
+}
+
 /**
  * Returns every independently scored question in a stage. Most games have
- * one question; timelines score events and Color Match scores individual clues.
+ * one question; timelines score events, Color Match scores individual clues,
+ * and match-pairs scores individual pairs.
  * This is used by the game client, completion API, and summary page so their
  * ids and point allocations cannot drift.
  */
@@ -92,5 +120,6 @@ export function stageQuestions(stage: StageLike): Question[] {
 
   if (stage.type === "timeline-builder") return timelineQuestions(stage) ?? single;
   if (stage.type === "color-match") return colorMatchQuestions(stage) ?? single;
+  if (stage.type === "match-pairs") return matchPairQuestions(stage) ?? single;
   return single;
 }
