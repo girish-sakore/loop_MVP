@@ -49,16 +49,27 @@ export function scoreCompletion(snapshot: unknown, nodeId: string, answerResults
   for (let index = 0; index < node.subStages.length; index += 1) {
     const stage = node.subStages[index];
     if (!stage || typeof stage !== "object" || Array.isArray(stage)) return null;
-    const raw = stage as { id?: unknown; points?: unknown; type?: unknown; events?: unknown; pairs?: unknown };
+    const raw = stage as {
+      id?: unknown;
+      points?: unknown;
+      type?: unknown;
+      events?: unknown;
+      clues?: unknown;
+      pairs?: unknown;
+    };
     const id = typeof raw.id === "string" && raw.id.length > 0 ? raw.id : `${nodeId}-${index + 1}`;
     // The page defaults an omitted authored score to 100 points.
     const points = typeof raw.points === "number" && Number.isSafeInteger(raw.points) && raw.points >= 0
       ? raw.points
       : 100;
-    // Current snapshots put the game type on every substage. Falling back to
-    // the parent keeps older snapshots on the same per-item scoring rules.
-    const type = typeof raw.type === "string" ? raw.type : node.type;
-    questions.push(...stageQuestions({ id, type, points, events: raw.events, pairs: raw.pairs }));
+    questions.push(...stageQuestions({
+      id,
+      type: raw.type ?? node.type,
+      points,
+      events: raw.events,
+      clues: raw.clues,
+      pairs: raw.pairs,
+    }));
   }
 
   // Do not let omitted wrong answers improve the ratio used for stars.
