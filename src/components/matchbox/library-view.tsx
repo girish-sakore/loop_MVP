@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useEffect} from "react";
+import { useMemo, useState, useEffect } from "react";
+import { LibraryEditionPopup } from "@/components/matchbox/library-edition-popup";
 
 export interface LibraryEdition {
   id: string;
   title: string;
+  description: string;
   category: string;
   publishedAt?: string;
   weekLabel?: string;
+  /** Edition number, oldest = 1 */
   order: number;
+  /** Playable nodes in the edition */
   games: number;
-  href: string;
+  /** Nodes this user has completed */
+  completedCount: number;
+  /** True for the edition normal play uses (today's, or the latest live one) */
+  isFeatured: boolean;
+  /** Free users see the featured edition only */
   locked: boolean;
 }
 
@@ -52,9 +60,9 @@ export default function LibraryView({ editions, premiumUser }: { editions: Libra
   const [ym, setYm] = useState(monthKeys.max);
   const [cat, setCat] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const [opened, setOpened] = useState<LibraryEdition | null>(null);
 
-  // "Today" is only known on the client, so set it after mount.
-  // This avoids server/client hydration mismatches around midnight or across timezones.
+  // "Today" is only known on the client, so set it after mount to avoid hydration mismatches.
   const [today, setToday] = useState<string | null>(null);
   useEffect(() => {
     const now = new Date();
@@ -146,18 +154,25 @@ export default function LibraryView({ editions, premiumUser }: { editions: Libra
       <div className="library-section-title">{cat ? `${cat} editions` : "Latest editions"}</div>
       <div className="library-list" id="orders">
         {list.length ? list.map((e) => (
-          <Link
+          <button
             key={e.id}
-            href={e.locked ? "/pricing" : e.href}
+            type="button"
             className={`gr${e.locked ? " locked" : ""}`}
-            aria-label={e.locked ? `Unlock ${e.title} with Premium` : undefined}
+            aria-label={`${e.title}, ${e.category}`}
+            onClick={() => setOpened(e)}
           >
             <span className="gb" style={typeStyle(e.category, catIndex(e.category))}>{pad3(e.order)}</span>
             <span className="gm"><b>{e.title}</b><small>{e.category} · {shortDate(e.publishedAt)} · {e.games} {e.games === 1 ? "game" : "games"}</small></span>
             {e.locked && <span className="material-symbols-outlined library-lock" aria-hidden="true">lock</span>}
-          </Link>
+          </button>
         )) : <div className="mono" style={{ color: "var(--mb-cream)", fontSize: 12, padding: 10 }}>Nothing here yet.</div>}
       </div>
+
+      <LibraryEditionPopup
+        edition={opened}
+        isPremium={premiumUser}
+        onClose={() => setOpened(null)}
+      />
     </>
   );
 }

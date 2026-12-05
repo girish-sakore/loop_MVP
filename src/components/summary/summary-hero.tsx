@@ -8,9 +8,10 @@ interface SummaryHeroProps {
   correctAnswers: number;
   totalAnswers: number;
   category: string;
+  label?: string; /** Chip text. Defaults to "Completed". Replay passes "Replay Summary". */
 }
 
-export function SummaryHero({ editionTitle, totalStages, score, correctAnswers, totalAnswers, category }: SummaryHeroProps) {
+export function SummaryHero({ editionTitle, totalStages, score, correctAnswers, totalAnswers, category, label  }: SummaryHeroProps) {
   const accuracy =
     totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : 0;
 
@@ -28,7 +29,7 @@ export function SummaryHero({ editionTitle, totalStages, score, correctAnswers, 
     <div className="stage">
       <section className="card" aria-label="Session result" style={typeStyle(category)}>
         <div className="top">
-          <span className="chip">Completed</span>
+          <span className="chip">{label ?? "Completed"}</span>
           <p className="game">
             <span className="font-bold">{editionTitle}</span>
           </p>

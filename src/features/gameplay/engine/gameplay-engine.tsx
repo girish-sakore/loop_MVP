@@ -31,6 +31,13 @@ import { closePreviewTab } from "@/features/gameplay/preview/close-preview";
 import { deckStages, nextIndexAfterStage } from "@/features/gameplay/engine/deck";
 import { assetUrl } from "@/lib/assets";
 import { collectImages } from "@/lib/image-refs";
+import {
+  EMPTY_REPLAY_TOTALS,
+  ReplayAttempt,
+  addAttempt,
+  replayTotalsQuery,
+  type ReplayTotals,
+} from "@/features/replay/totals";
 
 interface GameplayEngineProps {
   editionId: string;
@@ -46,6 +53,8 @@ interface GameplayEngineProps {
   summaryHref?: string;  // where a finished preview goes
   editionTitle?: string; // for guide screens 
   inputMode?: "letters" | "text"; //for in text or letter input mode in fill-blank-text interaction
+  replayNextNodeId?: string | null; /** Replay only: the next node in play order, or null on the last node. */
+  replayTotals?: ReplayTotals; /** Replay only: totals of nodes already replayed in this run. */
 }
 
 const EMPTY: string[] = [];
@@ -113,7 +122,7 @@ function repairPassedColorMatchLedger(
 }
 
 export function GameplayEngine({
-  editionId, nodeId, userId, stages, initialStage = 0, initialProgress, mode = "normal", preview = false, exitHref, summaryHref = "", editionTitle , inputMode}: GameplayEngineProps) {
+  editionId, nodeId, userId, stages, initialStage = 0, initialProgress, mode = "normal", preview = false, exitHref, summaryHref = "", editionTitle, inputMode, replayNextNodeId = null, replayTotals = EMPTY_REPLAY_TOTALS }: GameplayEngineProps) {
   const router = useRouter();
   const isReplay = mode === "replay";
   const hasNavigated = useRef(false);
@@ -149,6 +158,8 @@ export function GameplayEngine({
   // Distinguishes a replay navigation from normal play if Next preserves this
   // client component while only the URL query string changes.
   const sessionKey = isReplay ? `${gameplayKey}:replay` : gameplayKey;
+  // Replays keep their own local copy, so they never overwrite a normal in-progress node.
+  const storageKey = isReplay ? `${gameplayKey}:replay` : gameplayKey;
   const introDismissed = introState?.key === sessionKey ? introState.dismissed : false;
   const ready = initializedKey === sessionKey;
   const imageUrlsToPrefetch = useMemo(
@@ -232,17 +243,20 @@ export function GameplayEngine({
     preview,
   });
 
-  // Stage-level change: local write + network push.
-  const syncStage = useCallback(() => {
-    if (!isReplay) save(pickSnapshot(useGameplayStore.getState()));
-  }, [isReplay, save]);
-
-  // Game-state change (typing, hopping...): local only, no network call.
+  // Game-state and mid-node saves: local only. Replays never call the network here.
   const saveLocalOnly = useCallback(() => {
     if (preview) return;
-    if (isReplay) return;
-    try { saveSnapshot(localStorage, gameplayKey, pickSnapshot(useGameplayStore.getState())); } catch { /* storage blocked */ }
-  }, [gameplayKey, isReplay, preview]);
+    try { saveSnapshot(localStorage, storageKey, pickSnapshot(useGameplayStore.getState())); } catch { /* storage blocked */ }
+  }, [storageKey, preview]);
+
+  // Stage-level change. Normal play pushes to the server. Replay only saves locally.
+  const syncStage = useCallback(() => {
+    if (isReplay) {
+      saveLocalOnly();
+      return;
+    }
+    save(pickSnapshot(useGameplayStore.getState()));
+  }, [isReplay, save, saveLocalOnly]);
 
   useEffect(() => {
     let cancelled = false;
@@ -263,55 +277,75 @@ export function GameplayEngine({
         interactionState: {},
       };
 
+      // Replays have no server row, so `server` is a fresh start and only local
+      // mid-node state can move the game forward.
       let snapshot = server;
-      if ((!isReplay) || (!preview)) {
+      if (!preview) {
         try {
-          snapshot = restoreSnapshot(localStorage, gameplayKey, server, stages.map((item) => item.attemptsAllowed));
+          snapshot = restoreSnapshot(localStorage, storageKey, server, stages.map((item) => item.attemptsAllowed));
         } catch { /* Fall back to server progress if storage is blocked. */ }
       }
 
       applySnapshot(snapshot);
       setInitializedKey(sessionKey);
-      if (!isReplay) {
-        save(snapshot);
-      }
+      if (!isReplay) save(snapshot);
     });
     return () => { cancelled = true; };
-  }, [stages, initialStage, initialProgress, sessionKey, gameplayKey, applySnapshot, isReplay, save]);
+  }, [stages, initialStage, initialProgress, sessionKey, storageKey, applySnapshot, isReplay, save, preview]);
 
-  const completeProgress = useCallback(async () => {
-    if (preview) return;
-    if (isReplay) return;
-    flush();
+    const completeProgress = useCallback(async (): Promise<ReplayAttempt | null> => {
+    if (preview) return null;
     const completionResults = repairPassedColorMatchLedger(stage, stagePassed, answerResults);
+
+    if (isReplay) {
+      const res = await fetch("/api/progress/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ editionId, nodeId, answerResults: completionResults, replay: true }),
+      });
+      if (!res.ok) throw new Error(`Replay completion failed: ${res.status}`);
+      const data = (await res.json()) as { attempt?: ReplayAttempt };
+      try { localStorage.removeItem(storageKey); } catch { /* storage blocked */ }
+      return data.attempt ?? null;
+    }
+
+    flush();
     await fetch("/api/progress/complete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // The completion route derives persisted totals and score from this
-      // per-question ledger; summary counters are intentionally not trusted.
       body: JSON.stringify({ editionId, nodeId, answerResults: completionResults }),
     }).catch(() => { });
-    try { localStorage.removeItem(gameplayKey); } catch { /* storage blocked */ }
-  }, [editionId, nodeId, preview, stage, stagePassed, answerResults, gameplayKey, flush, isReplay]);
+    try { localStorage.removeItem(storageKey); } catch { /* storage blocked */ }
+    return null;
+  }, [editionId, nodeId, preview, stage, stagePassed, answerResults, storageKey, flush, isReplay]);
 
-  useEffect(() => {
+    useEffect(() => {
     if (!ready) return;
     if ((completed || !stage) && !hasNavigated.current) {
       hasNavigated.current = true;
-      completeProgress().then(() => {
-        const destination = preview ? (summaryHref || exitHref || "/admin") : (isReplay ? "/map" : "/summary");
-        // A preview is opened in its own disposable tab and does not carry any
-        // client state into its summary. Use a document navigation so completing
-        // a preview does not depend on fetching an RSC payload mid-transition.
-        if (preview) {
-          window.location.assign(destination);
-          return;
-        }
-        if (isReplay) router.push(destination);
-        else router.replace(destination);
-      });
+      completeProgress()
+        .then((attempt) => {
+          if (preview) {
+            window.location.assign(summaryHref || exitHref || "/admin");
+            return;
+          }
+          if (isReplay) {
+            const totals = attempt ? addAttempt(replayTotals, attempt) : replayTotals;
+            const query = replayTotalsQuery(totals);
+            router.replace(
+              replayNextNodeId
+                ? `/replay/${editionId}/${replayNextNodeId}?${query}`
+                : `/replay/${editionId}/summary?${query}`,
+            );
+            return;
+          }
+          router.replace(`/summary?edition=${editionId}`);
+        })
+        .catch(() => {
+          // TODO: show a retry state. Otherwise the player is stuck on the last stage.
+        });
     }
-  }, [ready, completed, stage, completeProgress, router, preview, summaryHref, exitHref, isReplay]);
+  }, [ready, completed, stage, completeProgress, router, preview, summaryHref, exitHref, isReplay, editionId, replayNextNodeId, replayTotals]);
 
 
   const handleInteractionStateChange = useCallback((stageId: string, state: InteractionState) => {

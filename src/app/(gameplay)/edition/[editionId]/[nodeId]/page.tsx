@@ -3,50 +3,38 @@ import { MobileContainer } from "@/components/layout/mobile-container";
 import { GameplayEngine } from "@/features/gameplay/engine/gameplay-engine";
 import { getAuthSession } from "@/lib/auth-session";
 import { getUserNodeProgress } from "@/lib/edition-progress";
-import type { Stage, StageType } from "@/types/gameplay";
 import { getEditionById, getFeaturedEdition } from "@/features/editions/edition-content";
 import { hasPremium } from "@/lib/premium";
+import { buildStages } from "@/features/gameplay/stages";
 import { sanitizeAnswerResults, sanitizeHintsUsed } from "@/features/gameplay/progress/resume";
 
-type PageProps = {
-  params: Promise<{ editionId: string; nodeId: string }>;
-  searchParams: Promise<{ mode?: string | string[] }>;
-};
+type PageProps = { params: Promise<{ editionId: string; nodeId: string }> };
 
-export default async function NodeGameplayPage({ params, searchParams }: PageProps) {
+export default async function NodeGameplayPage({ params }: PageProps) {
   const { editionId, nodeId } = await params;
-  const { mode } = await searchParams;
-  const isReplay = mode === "replay";
 
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
+  const userId = session.user.id;
+  const premium = hasPremium(session.user);
 
   const [edition, featured] = await Promise.all([getEditionById(editionId), getFeaturedEdition()]);
   if (!edition) notFound();
 
-  const premium = hasPremium(session.user);
-  if (!premium && edition.id !== featured?.id) redirect("/pricing"); // archive is premium-only
+  // Only the featured edition is played as normal progress. Everything else is replay.
+  if (edition.id !== featured?.id) redirect(`/replay/${editionId}`);
 
-  const nodeIndex = edition.nodes.findIndex((n) => n.id === nodeId);
-  if (nodeIndex === -1) notFound();
+  const node = edition.nodes.find((n) => n.id === nodeId);
+  if (!node) notFound();
+  if (node.isPremium && !premium) redirect("/pricing");
 
-  const node = edition.nodes[nodeIndex];
-  if (node.isPremium && !premium) redirect("/pricing"); // real enforcement; UI lock is cosmetic
+  const progress = await getUserNodeProgress(userId, editionId, nodeId);
+  if (progress.status === "completed") {
+    redirect(premium ? `/replay/${editionId}/${nodeId}` : "/map");
+  }
 
-  const nodeProgress = await getUserNodeProgress(session.user.id, editionId, nodeId);
-  if (nodeProgress.status === "completed" && !isReplay) redirect("/map");
-
-  const nodeType = node.type as StageType;
-  const stages = node.subStages.map((stage, index) => ({
-    ...stage,
-    type: nodeType,
-    mapTitle: node.mapTitle,
-    mapSubtitle: node.mapSubtitle,
-    question: "question" in stage ? stage.question : node.mapTitle,
-    attemptsAllowed: "attemptsAllowed" in stage ? stage.attemptsAllowed : 3,
-    points: "points" in stage ? stage.points : 100,
-    id: stage.id ?? `${node.id}-stage-${index + 1}`,
-  })) as Stage[];
+  const resume = progress.status === "in_progress" ? progress : null;
+  const stages = buildStages(node);
 
   return (
     <MobileContainer>
@@ -56,25 +44,24 @@ export default async function NodeGameplayPage({ params, searchParams }: PagePro
         nodeId={node.id}
         stages={stages}
         inputMode={node.inputMode === "text" ? "text" : "letters"}
-        mode={isReplay ? "replay" : "normal"} 
-        initialStage={isReplay ? 0 : nodeProgress.currentSubStage}
+        mode="normal"
+        initialStage={resume?.currentSubStage ?? 0}
         initialProgress={
-          !isReplay && nodeProgress.status === "in_progress"
+          resume
             ? {
-              currentStage: nodeProgress.currentSubStage,
-              attemptsRemaining:
-                nodeProgress.attemptsRemaining ??
-                (stages[nodeProgress.currentSubStage]?.attemptsAllowed ?? 0),
-              stagePassed: nodeProgress.stagePassed,
-              score: nodeProgress.score,
-              correctAnswers: nodeProgress.correctAnswers,
-              totalAnswers: nodeProgress.totalAnswers,
-              answerResults: sanitizeAnswerResults(nodeProgress.answerResults),
-              hintsUsed: sanitizeHintsUsed(nodeProgress.hintsUsed),
-            }
+                currentStage: resume.currentSubStage,
+                attemptsRemaining:
+                  resume.attemptsRemaining ?? (stages[resume.currentSubStage]?.attemptsAllowed ?? 0),
+                stagePassed: resume.stagePassed,
+                score: resume.score,
+                correctAnswers: resume.correctAnswers,
+                totalAnswers: resume.totalAnswers,
+                answerResults: sanitizeAnswerResults(resume.answerResults),
+                hintsUsed: sanitizeHintsUsed(resume.hintsUsed),
+              }
             : undefined
         }
-        userId={session.user.id}
+        userId={userId}
       />
     </MobileContainer>
   );

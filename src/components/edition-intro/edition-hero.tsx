@@ -1,6 +1,5 @@
 import HeroIllustration from "@/components/matchbox/hero-illustration";
 import { categoryKey, type CategoryKey } from "@/components/edition-intro/category-key";
-import type { Edition } from "@/types/gameplay";
 
 type FeaturePalette = {
   accent: string; // main object colour
@@ -35,9 +34,20 @@ function paletteFor(category: string) {
   return palettes[categoryKey(category)];
 }
 
+export type HeroEdition = {
+  title: string;
+  description: string;
+  category?: string | null;
+  nodes?: unknown[];
+  estimatedTime?: string | null;
+  order?: number;
+  weekLabel?: string;
+  publishedAt?: string;
+};
+
 interface EditionHeroProps {
-  edition: Edition;
-  /** Overrides edition.title (e.g. the village title shown as today's theme) */
+  edition: HeroEdition;
+  /** Overrides edition.title */
   title?: string;
   gamesDone?: number;
   gamesTotal?: number;
