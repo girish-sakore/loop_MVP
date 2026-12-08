@@ -59,19 +59,20 @@ function scoreCompletion(snapshot: unknown, nodeId: string, answerResults: Answe
       type?: unknown;
       events?: unknown;
       clues?: unknown;
+      pairs?: unknown;
     };
     const id = typeof raw.id === "string" && raw.id.length > 0 ? raw.id : `${nodeId}-${index + 1}`;
     // The page defaults an omitted authored score to 100 points.
     const points = typeof raw.points === "number" && Number.isSafeInteger(raw.points) && raw.points >= 0
       ? raw.points
       : 100;
-    // Old published editions stored the type only on the parent node.
     questions.push(...stageQuestions({
       id,
       type: raw.type ?? node.type,
       points,
       events: raw.events,
       clues: raw.clues,
+      pairs: raw.pairs,
     }));
   }
 
