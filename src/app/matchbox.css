@@ -3647,3 +3647,130 @@ a.go.bg-white {
 .four-way-hint button {
     width: 100% !important;
 }
+
+.library-popup-sheet {
+  --mb-space-2: 8px;
+  --mb-space-3: 12px;
+  --mb-space-5: 20px;
+  --mb-space-6: 24px;
+  --mb-type-label: 12px;
+  --mb-type-copy: 14px;
+  --mb-type-body: 14px;
+
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 18px 18px calc(30px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: #f1e6cc;
+  color: #1e1b2e;
+}
+
+.library-popup-sheet .edition-feature { margin-top: 0; }
+.library-popup-sheet .edition-feature-card { box-shadow: 4px 5px 0 #1e1b2e; }
+.library-popup-sheet .edition-feature-banner {
+  padding: 10px 0 9px;
+  font-size: 14px;
+}
+.library-popup-sheet .edition-feature-art { height: 205px; }
+.library-popup-sheet .edition-feature-copy { padding: 12px 12px 8px; }
+.library-popup-sheet .edition-feature-copy h2 { font-size: clamp(32px, 8vw, 40px); }
+.library-popup-sheet .edition-feature-copy p {
+  margin-top: 6px;
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* buttons: same style as the map, slightly shorter */
+.library-popup-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.library-popup-sheet .go {
+  height: 50px;
+  margin-top: 0;
+  font-size: 18px;
+  box-shadow: 4px 4px 0 #1e1b2e;
+}
+.library-popup-sheet .go:active {
+  transform: translateY(3px);
+  box-shadow: 4px 1px 0 #1e1b2e;
+}
+/* close: round button in the top-right corner of the sheet */
+.library-popup-sheet {
+  position: relative;
+  padding-top: 26px; /* room so the button doesn't cover the hero card */
+}
+
+.library-popup-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #1e1b2e;
+  border-radius: 50%;
+  background: #fbf3e0;
+  box-shadow: 2px 2px 0 #1e1b2e;
+  color: #1e1b2e;
+  font: 800 14px/1 var(--font-dm), system-ui, sans-serif;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.library-popup-close:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #1e1b2e;
+}
+.library-popup-close .material-symbols-outlined {
+  font-size: 20px;
+  line-height: 1;
+}
+/* popup entrance animation */
+.library-popup-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  animation: lib-scrim-in .2s ease-out;
+}
+
+.library-popup-close {
+  animation: lib-pop-in .2s .15s ease-out backwards;
+}
+
+/* close button pops in just after the sheet lands */
+.library-popup-close {
+  animation: lib-pop-in .25s .18s cubic-bezier(.2, .9, .3, 1.4) backwards;
+}
+
+@keyframes lib-scrim-in {
+  from { background: rgba(0, 0, 0, 0); }
+}
+
+@keyframes lib-sheet-in {
+  from { transform: translateY(100%); }
+}
+
+@keyframes lib-pop-in {
+  from { transform: scale(.4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-popup-scrim,
+  .library-popup-sheet,
+  .library-popup-close {
+    animation: none;
+  }
+}

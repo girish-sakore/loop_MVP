@@ -1,51 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type CSSProperties } from "react";
+import { useEffect } from "react";
 import { EditionHero } from "@/components/edition-intro/edition-hero";
+import StrikeLink from "@/components/matchbox/strike-link";
 import type { LibraryEdition } from "@/components/matchbox/library-view";
 
-type Action = { href: string; label: string };
+type Action = { href: string; label: string; variant: "strike" | "white" };
 
 /**
  * Same rules the routes enforce:
  * - Featured edition is normal play (today's, or the latest live one).
  * - Every other edition is replay, premium only.
+ * Variants mirror the map page: StrikeLink for start/continue/play,
+ * "go white-bg" for secondary actions.
  */
 function actionsFor(e: LibraryEdition, premium: boolean): Action[] {
   const allDone = e.games > 0 && e.completedCount >= e.games;
   const started = e.completedCount > 0;
-  const summary: Action = { href: `/summary?edition=${e.id}`, label: "SUMMARY" };
-  const replay: Action = { href: `/replay/${e.id}`, label: "REPLAY" };
+  const summary: Action = { href: `/summary?edition=${e.id}`, label: "SUMMARY", variant: "white" };
+  const replay: Action = { href: `/replay/${e.id}`, label: "REPLAY", variant: "white" };
 
   if (e.isFeatured) {
-    if (!allDone) return [{ href: "/map", label: started ? "CONTINUE" : "START" }];
+    if (!allDone) return [{ href: "/map", label: started ? "CONTINUE" : "START", variant: "strike" }];
     return premium ? [summary, replay] : [summary];
   }
 
-  if (!premium) return [{ href: "/pricing", label: "GO PREMIUM" }];
-  if (!started) return [{ href: `/replay/${e.id}`, label: "PLAY" }];
-  return [summary, { ...replay, label: allDone ? "REPLAY" : "PLAY" }];
+  if (!premium) return [{ href: "/pricing", label: "GO PREMIUM", variant: "strike" }];
+  if (!started) return [{ href: `/replay/${e.id}`, label: "PLAY", variant: "strike" }];
+  return [
+    summary,
+    { ...replay, label: allDone ? "REPLAY" : "PLAY", variant: allDone ? "white" : "strike" },
+  ];
 }
 
-const scrim: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,0.45)",
-  zIndex: 50,
-  display: "flex",
-  alignItems: "flex-end",
-  justifyContent: "center",
-};
-
-const sheet: CSSProperties = {
-  width: "100%",
-  maxWidth: 480,
-  padding: 16,
-  borderRadius: "16px 16px 0 0",
-  display: "grid",
-  gap: 12,
-};
 
 export function LibraryEditionPopup({
   edition,
@@ -71,15 +59,23 @@ export function LibraryEditionPopup({
   const actions = actionsFor(edition, isPremium);
 
   return (
-    <div style={scrim} role="presentation" onClick={onClose}>
+    <div className="library-popup-scrim" role="presentation" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={edition.title}
-        className="card paper"
-        style={sheet}
+        className="mb mb-root map-hub library-popup-sheet"
         onClick={(ev) => ev.stopPropagation()}
       >
+        <button
+          type="button"
+          className="library-popup-close"
+          aria-label="Close"
+          onClick={onClose}
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+
         <EditionHero
           edition={{
             title: edition.title,
@@ -87,19 +83,26 @@ export function LibraryEditionPopup({
             category: edition.category,
             order: edition.order,
             weekLabel: edition.weekLabel,
+            publishedAt: edition.publishedAt,
           }}
+          title={edition.title}
           gamesDone={done}
           gamesTotal={total}
           done={allDone}
         />
-        <div style={{ display: "grid", gap: 8, gridTemplateColumns: `repeat(${actions.length}, 1fr)` }}>
-          {actions.map((a, i) => (
-            <Link key={a.label} href={a.href} className={i === 0 ? "go" : "go white-bg"}>
-              {a.label}
-            </Link>
-          ))}
+
+        <div
+          className="library-popup-actions"
+          style={{ gridTemplateColumns: `repeat(${actions.length}, 1fr)` }}
+        >
+          {actions.map((a) =>
+            a.variant === "strike" ? (
+              <StrikeLink key={a.label} href={a.href}>{a.label}</StrikeLink>
+            ) : (
+              <Link key={a.label} href={a.href} className="go white-bg">{a.label}</Link>
+            ),
+          )}
         </div>
-        <button type="button" className="go white-bg" onClick={onClose}>CLOSE</button>
       </div>
     </div>
   );
