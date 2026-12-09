@@ -1,65 +1,47 @@
 import { redirect } from "next/navigation";
 import { MobileContainer } from "@/components/layout/mobile-container";
 import BottomNav from "@/components/layout/bottom-nav";
-import { SummaryHero } from "@/components/summary/summary-hero";
-import { getFeaturedEdition } from "@/features/editions/edition-content";
-import "../../marketing.css";
 import Navbar from "@/components/layout/navbar-server";
-import { prisma } from "@/lib/db";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { SummaryHero } from "@/components/summary/summary-hero";
 import { BlogReveal } from "@/components/summary/blog-reveal";
-import { stageQuestions } from "@/features/gameplay/scoring";
-import { sanitizeAnswerResults } from "@/features/gameplay/progress/resume";
-import { buildSummaryItems } from "@/features/summery/build-summary-items";
+import { getFeaturedEdition, getEditionById } from "@/features/editions/edition-content";
+import { getAuthSession } from "@/lib/auth-session";
+import { hasPremium } from "@/lib/premium";
+import { getEditionSummaryData } from "@/features/summery/edition-summary-data.server";
+import "../../marketing.css";
 
-export default async function SummaryPage() {
-  const edition = await getFeaturedEdition();
+type PageProps = { searchParams: Promise<{ edition?: string | string[] }> };
+
+export default async function SummaryPage({ searchParams }: PageProps) {
+  const { edition: requestedId } = await searchParams;
+
+  const session = await getAuthSession();
+  const userId = session?.user?.id;
+  if (!userId) redirect("/login");
+
+  const featured = await getFeaturedEdition();
+  const requested = typeof requestedId === "string" ? await getEditionById(requestedId) : null;
+  const edition = requested ?? featured;
   if (!edition) redirect("/map");
 
-  const session = await auth.api.getSession({ headers: await headers() });
-  const userId = session?.user?.id;
-  if (!userId) redirect("/login"); // use whatever your sign-in route is
+  if (edition.id !== featured?.id && !hasPremium(session.user)) redirect("/pricing");
 
-  const rows = await prisma.userNodeProgress.findMany({
-    where: { userId, editionId: edition.id, nodeId: { in: edition.nodes.map((n) => n.id) } },
-    select: { nodeId: true, score: true, correctAnswers: true, totalAnswers: true, answerResults: true },
-  });
-  const totals = rows.reduce(
-    (acc, r) => ({
-      score: acc.score + r.score,
-      correctAnswers: acc.correctAnswers + r.correctAnswers,
-      totalAnswers: acc.totalAnswers + r.totalAnswers,
-    }),
-    { score: 0, correctAnswers: 0, totalAnswers: 0 },
-  );
+  const { totals, totalStages, items } = await getEditionSummaryData(userId, edition);
 
-  const totalStages = edition.nodes.reduce(
-    (sum, n) =>
-      sum +
-      (n.subStages?.length
-        ? n.subStages.reduce((s, stage) => s + stageQuestions(stage).length, 0)
-        : 1),
-    0,
-  );
-
-  const resultsByNode = Object.fromEntries(
-    rows.map((r) => [r.nodeId, sanitizeAnswerResults(r.answerResults)]),
-  );
-  const items = buildSummaryItems(edition.nodes, resultsByNode);
   return (
     <MobileContainer>
       <Navbar />
-      {/* <Header /> */}
       <main>
         <SummaryHero
           editionTitle={edition.title}
           totalStages={totalStages}
           category={edition.category ?? ""}
-          {...totals}
+          score={totals.score}
+          correctAnswers={totals.correctAnswers}
+          totalAnswers={totals.totalAnswers}
         />
         <BlogReveal items={items} />
-        </main>
+      </main>
       <BottomNav />
     </MobileContainer>
   );

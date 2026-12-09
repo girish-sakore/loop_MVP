@@ -7,7 +7,8 @@ import { EditionHero } from "@/components/edition-intro/edition-hero";
 import StrikeLink from "@/components/matchbox/strike-link";
 import { getAuthSession } from "@/lib/auth-session";
 import { getStreak } from "@/features/streak/get-streak";
-import { GAME_ORDER as gameOrder } from "@/lib/matchbox/game-order";
+// import { GAME_ORDER as gameOrder } from "@/lib/matchbox/game-order";
+import { orderNodes } from "@/features/editions/node-order";
 import { getFeaturedEdition } from "@/features/editions/edition-content";
 import { getAllUserNodeProgress, type NodeProgress } from "@/lib/edition-progress";
 import { hasPremium } from "@/lib/premium";
@@ -55,7 +56,7 @@ export default async function MapPage() {
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
   
-  const premium = session.user.isPremium;
+  const premium = hasPremium(session.user);
 
   const [streak, currentEdition] = await Promise.all([
     getStreak(session.user.id),
@@ -100,7 +101,7 @@ export default async function MapPage() {
             />
             {allDone || !next ? (
               allDone ? (
-                <Link href="/summary" className="go white-bg">VIEW SUMMARY</Link>
+                <Link href={`/summary?edition=${currentEdition.id}`} className="go white-bg">VIEW SUMMARY</Link>
               ) : (
                 <div className="go static">COMING SOON</div>
               )
@@ -128,11 +129,7 @@ export default async function MapPage() {
 }
 
 function buildGameTiles(edition: Edition, progress: Map<string, NodeProgress>, premium: boolean): GameTile[] {
-  const sorted = [...edition.nodes].sort((a, b) => {
-    const ai = (gameOrder as readonly string[]).indexOf(a.type);
-    const bi = (gameOrder as readonly string[]).indexOf(b.type);
-    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-  });
+  const sorted = orderNodes(edition.nodes);
 
   return sorted.map((n) => {
     const p = progress.get(n.id);

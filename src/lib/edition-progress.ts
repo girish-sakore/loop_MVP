@@ -72,3 +72,12 @@ export async function getUserNodeProgress(userId: string, editionId: string, nod
     status: normalizeProgressStatus(progress.status),
   };
 }
+/** One grouped query for the library: completed node count per edition. */
+export async function getCompletedCountsByEdition(userId: string): Promise<Map<string, number>> {
+  const rows = await prisma.userNodeProgress.groupBy({
+    by: ["editionId"],
+    where: { userId, status: "completed" },
+    _count: { _all: true },
+  });
+  return new Map(rows.map((r) => [r.editionId, r._count._all]));
+}

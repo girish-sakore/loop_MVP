@@ -1,11 +1,13 @@
 // app/api/progress/complete/route.ts
 
 import { NextResponse } from "next/server";
-import { headers } from "next/headers";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { auth } from "@/lib/auth";
-import { recordCompletionForStreak } from "@/features/streak/record-completion.server";
+import { getAuthSession } from "@/lib/auth-session";
+import { hasPremium } from "@/lib/premium";
+import { getFeaturedEdition } from "@/features/editions/edition-content";
+import { recordCompletionForStreak, type StreakUpdate } from "@/features/streak/record-completion.server";
+import { streakToday } from "@/features/streak/dates";
 import { sanitizeAnswerResults, type AnswerResults } from "@/features/gameplay/progress/resume";
 import { stageQuestions } from "@/features/gameplay/scoring";
 
@@ -18,10 +20,12 @@ type Completion = {
 
 type SnapshotQuestion = { id: string; points: number };
 
-async function getUserId(): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  return session?.user?.id ?? null;
-}
+type WriteResult = {
+  row: { status: string; stars: number; score: number; correctAnswers: number; totalAnswers: number };
+  streak: StreakUpdate | null;
+};
+
+// KEEP UNCHANGED from the current file: computeStars, scoreCompletion, isBetterCompletion.
 
 function computeStars(correctAnswers: number, totalAnswers: number): number {
   if (totalAnswers <= 0) return 0;
@@ -36,7 +40,7 @@ function computeStars(correctAnswers: number, totalAnswers: number): number {
  * client aggregate counters or client-provided points. The client only reports
  * each question's latest correctness result.
  */
-export function scoreCompletion(snapshot: unknown, nodeId: string, answerResults: AnswerResults): Completion | null {
+function scoreCompletion(snapshot: unknown, nodeId: string, answerResults: AnswerResults): Completion | null {
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return null;
   const nodes = (snapshot as { nodes?: unknown }).nodes;
   if (!Array.isArray(nodes)) return null;
@@ -93,7 +97,7 @@ export function scoreCompletion(snapshot: unknown, nodeId: string, answerResults
   };
 }
 
-/** Completed nodes retain the best run, so a replay can never lower a score. */
+/** Completed nodes keep the best run. A replay only overwrites when it scores better. */
 function isBetterCompletion(candidate: Completion, existing: Completion): boolean {
   if (candidate.score !== existing.score) return candidate.score > existing.score;
   if (candidate.stars !== existing.stars) return candidate.stars > existing.stars;
@@ -102,14 +106,34 @@ function isBetterCompletion(candidate: Completion, existing: Completion): boolea
   return candidate.correctAnswers * existing.totalAnswers > existing.correctAnswers * candidate.totalAnswers;
 }
 
-async function writeCompletion(
-  userId: string,
-  editionId: string,
-  nodeId: string,
-  answerResults: AnswerResults,
-  completion: Completion,
-) {
+function snapshotNodeIds(snapshot: unknown): string[] {
+  const nodes = (snapshot as { nodes?: unknown } | null)?.nodes;
+  if (!Array.isArray(nodes)) return [];
+  return nodes
+    .map((node) => (node as { id?: unknown })?.id)
+    .filter((id): id is string => typeof id === "string");
+}
+
+type WriteArgs = {
+  userId: string;
+  editionId: string;
+  nodeId: string;
+  nodeIds: string[];
+  answerResults: AnswerResults;
+  completion: Completion;
+  /** True only for normal play of today's edition. */
+  countsForStreak: boolean;
+};
+
+/**
+ * Best-of write for both normal play and replay. The row only changes when the
+ * new result is better. The streak is recorded once the whole edition has a
+ * completed row, and only when countsForStreak is set.
+ */
+async function writeCompletion(args: WriteArgs): Promise<WriteResult> {
+  const { userId, editionId, nodeId, nodeIds, answerResults, completion, countsForStreak } = args;
   const now = new Date();
+
   try {
     return await prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ id: string }[]>`
@@ -158,58 +182,100 @@ async function writeCompletion(
           data: keepExisting
             ? { status: "completed", stagePassed: true }
             : {
-              status: "completed",
-              score: completion.score,
-              correctAnswers: completion.correctAnswers,
-              totalAnswers: completion.totalAnswers,
-              answerResults: answerResults as Prisma.InputJsonValue,
-              stars: completion.stars,
-              stagePassed: true,
-              completedAt: previous.completedAt ?? now,
-              currentSubStage: 0,
-              attemptsRemaining: 0,
-              clientUpdatedAt: BigInt(now.getTime()),
-              version: 2,
-            },
+                status: "completed",
+                score: completion.score,
+                correctAnswers: completion.correctAnswers,
+                totalAnswers: completion.totalAnswers,
+                answerResults: answerResults as Prisma.InputJsonValue,
+                stars: completion.stars,
+                stagePassed: true,
+                completedAt: previous.completedAt ?? now,
+                currentSubStage: 0,
+                attemptsRemaining: 0,
+                clientUpdatedAt: BigInt(now.getTime()),
+                version: 2,
+              },
         });
       }
 
-      const streak = await recordCompletionForStreak(tx, userId, now);
+      let streak: StreakUpdate | null = null;
+      if (countsForStreak) {
+        const completedNodes = await tx.userNodeProgress.count({
+          where: { userId, editionId, nodeId: { in: nodeIds }, status: "completed" },
+        });
+        if (completedNodes === nodeIds.length) {
+          streak = await recordCompletionForStreak(tx, userId, now);
+        }
+      }
+
       return { row, streak };
     });
   } catch (error) {
-    // Two first completions can race before either transaction sees a row.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return writeCompletion(userId, editionId, nodeId, answerResults, completion);
+      return writeCompletion(args);
     }
     throw error;
   }
 }
 
 export async function POST(req: Request) {
-  const userId = await getUserId();
+  const session = await getAuthSession();
+  const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
   const editionId = body?.editionId;
   const nodeId = body?.nodeId;
+  const replay = body?.replay === true;
   if (typeof editionId !== "string" || typeof nodeId !== "string") {
     return NextResponse.json({ error: "invalid completion payload" }, { status: 400 });
   }
 
-  const edition = await prisma.edition.findUnique({
-    where: { id: editionId },
-    select: { snapshot: true },
-  });
-  if (!edition?.snapshot) return NextResponse.json({ error: "edition not found" }, { status: 404 });
+  const [edition, featured] = await Promise.all([
+    prisma.edition.findUnique({
+      where: { id: editionId },
+      select: { status: true, snapshot: true, date: true },
+    }),
+    getFeaturedEdition(),
+  ]);
+  if (!edition?.snapshot || edition.status !== "SCHEDULED") {
+    return NextResponse.json({ error: "edition not found" }, { status: 404 });
+  }
+
+  // Replays and past editions are premium. Today's normal play is open to everyone.
+  const isFeatured = featured?.id === editionId;
+  if ((replay || !isFeatured) && !hasPremium(session.user)) {
+    return NextResponse.json({ error: "premium required" }, { status: 403 });
+  }
+
+  const nodeIds = snapshotNodeIds(edition.snapshot);
+  if (!nodeIds.includes(nodeId)) {
+    return NextResponse.json({ error: "unknown node" }, { status: 400 });
+  }
 
   const answerResults = sanitizeAnswerResults(body?.answerResults);
   const completion = scoreCompletion(edition.snapshot, nodeId, answerResults);
   if (!completion) {
-    return NextResponse.json({ error: "one result is required for every question in this node" }, { status: 400 });
+    return NextResponse.json(
+      { error: "one result is required for every question in this node" },
+      { status: 400 },
+    );
   }
 
-  const { row, streak } = await writeCompletion(userId, editionId, nodeId, answerResults, completion);
+  // A date equal to today (IST) can only belong to the featured edition, since dates are unique.
+  const countsForStreak =
+    !replay && edition.date !== null && edition.date.getTime() === streakToday().getTime();
+
+  const { row, streak } = await writeCompletion({
+    userId,
+    editionId,
+    nodeId,
+    nodeIds,
+    answerResults,
+    completion,
+    countsForStreak,
+  });
+
   return NextResponse.json({
     status: row.status,
     stars: row.stars,
@@ -217,5 +283,11 @@ export async function POST(req: Request) {
     correctAnswers: row.correctAnswers,
     totalAnswers: row.totalAnswers,
     streak,
+    // This play's own numbers, used for replay totals. The stored row keeps the best.
+    attempt: {
+      score: completion.score,
+      correctAnswers: completion.correctAnswers,
+      totalAnswers: completion.totalAnswers,
+    },
   });
 }
