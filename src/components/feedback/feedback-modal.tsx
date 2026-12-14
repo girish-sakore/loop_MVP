@@ -242,7 +242,7 @@ export function FeedbackModal({
                       className="w-full h-12 rounded-xl text-[13px] font-bold tracking-widest uppercase transition-all duration-75"
                       style={{ color: "var(--on-error-container)", opacity: 0.7 }}
                     >
-                      {attemptsRemaining <= 0 ? "Continue Anyway" : "View Explanation"}
+                      {attemptsRemaining <= 0 ? "Continue Anyway" : "Skip"}
                     </button>
                   )}
                 </div>
