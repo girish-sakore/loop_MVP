@@ -12,7 +12,8 @@ export type StageType =
   | "match-pairs"
   | "border-hop"
   | "word-root"
-  | "image-text-answer";
+  | "image-text-answer"
+  | "drag-match-pairs";
 
 export type { HintDef } from "@/features/gameplay/hints/types";
 import type { HintDef } from "@/features/gameplay/hints/types";
@@ -191,6 +192,7 @@ export type MatchPairAnswer = {
   /** A CSS background for an answer visual, for example a repeating pattern. */
   background?: string;
 };
+export type DragMatchPairsStage = Omit<MatchPairsStage, "type"> & { type: "drag-match-pairs" };
 
 export type MatchPair = {
   id: string;
@@ -356,7 +358,8 @@ export type Stage =
   | ColorMatchStage
   | MatchPairsStage
   | WordRootStage
-  | ImageTextSAnswerStage;
+  | ImageTextSAnswerStage
+  | DragMatchPairsStage;
 
 export interface EditionNode {
   id: string;

@@ -284,7 +284,6 @@ const matchPairAnswer = z.object({
   if (answer.caption && !hasVisual) bad(ctx, "caption needs an image, emoji, or background", ["caption"]);
   if (answer.imageAlt && !answer.image) bad(ctx, "imageAlt needs an image", ["imageAlt"]);
 });
-
 const matchPairs = z.object({
   ...base,
   prompt: text,
@@ -389,6 +388,7 @@ export const gameCardSchema = z.discriminatedUnion("type", [
   card("clue-connect", clueConnect),
   card("color-match", colorMatch),
   card("match-pairs", matchPairs),
+  card("drag-match-pairs", matchPairs),
   card("border-hop", borderHop),
   card("word-root", wordRoot),
   card("image-text-answer", imageTextAnswer),

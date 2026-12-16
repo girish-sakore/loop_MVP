@@ -121,5 +121,6 @@ export function stageQuestions(stage: StageLike): Question[] {
   if (stage.type === "timeline-builder") return timelineQuestions(stage) ?? single;
   if (stage.type === "color-match") return colorMatchQuestions(stage) ?? single;
   if (stage.type === "match-pairs") return matchPairQuestions(stage) ?? single;
+  if (stage.type === "match-pairs" || stage.type === "drag-match-pairs") return matchPairQuestions(stage) ?? single;
   return single;
 }

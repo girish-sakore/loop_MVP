@@ -164,12 +164,12 @@ export function buildSummaryItems(
       const items: RawItem[] = children ? children.filter(isObj) : [s];
       const isStage = !children;
 
-            for (const item of items) {
+      for (const item of items) {
         const itemId = str(item.id) ?? s.id;
         const resultId =
           node.type === "color-match"
             ? colorMatchQuestionId(s.id, itemId)
-            : node.type === "match-pairs"
+            : node.type === "match-pairs" || node.type === "drag-match-pairs"
               ? matchPairQuestionId(s.id, itemId)
               : s.id;
         // Stage-level cards use the stage result; per-item games look up their own key.
