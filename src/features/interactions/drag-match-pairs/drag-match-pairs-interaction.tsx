@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   DndContext,
   DragOverlay,
@@ -14,7 +15,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-
+import { ImageViewer } from "@/components/ui/ImageViewer";
 import { matchPairQuestionId, stageQuestions } from "@/features/gameplay/scoring";
 import type { DragMatchPairsStage, MatchPair } from "@/types/gameplay";
 
@@ -124,11 +125,13 @@ function AnswerFace({
   status = "idle",
   fill = true,
   showGrip = false,
+  onZoom,
 }: {
   pair: MatchPair;
   status?: Status;
   fill?: boolean;
   showGrip?: boolean;
+  onZoom?: () => void;
 }) {
   const { answer } = pair;
   const hasVisual = Boolean(answer.image || answer.emoji || answer.background);
@@ -151,6 +154,23 @@ function AnswerFace({
       <span className={`block w-full px-0.5 font-extrabold leading-[1.15] ${hasVisual ? "line-clamp-3 text-[11.5px]" : "line-clamp-6 py-1 text-[13px]"}`}>
         {answerLabel(pair)}
       </span>
+
+      {onZoom ? (
+        <button
+          type="button"
+          aria-label="View full size image"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onZoom();
+          }}
+          className="absolute left-2.5 top-2.5 z-10 flex h-7 w-7 touch-manipulation items-center justify-center rounded-full bg-[#0b0b0f]/80 text-[#fffdf7] active:bg-[#0b0b0f]"
+        >
+          <span className="material-symbols-outlined text-[16px]">open_in_full</span>
+        </button>
+      ) : null}
 
       {showGrip ? (
         <span className="pointer-events-none absolute right-2.5 top-2.5 flex h-6 w-5 items-center justify-center rounded-md bg-[#0b0b0f]/80 text-[#fffdf7]">
@@ -197,36 +217,53 @@ function AnswerSlot({
   const isTarget = dragging && !locked && !drag.isDragging;
   const over = drop.isOver && !drag.isDragging;
 
+  const [zoomed, setZoomed] = useState(false);
+  const zoomSrc = pair.answer.image;
+
   return (
-    <div
-      ref={(node) => {
-        drag.setNodeRef(node);
-        drop.setNodeRef(node);
-      }}
-      {...(locked ? {} : drag.listeners)}
-      {...(locked ? {} : drag.attributes)}
-      onClick={locked ? undefined : onTap}
-      aria-label={`Answer: ${answerLabel(pair)}`}
-      aria-pressed={locked ? undefined : selected}
-      className={[
-        "relative h-full min-w-0 rounded-[12px] transition-transform duration-150",
-        locked ? "" : "cursor-grab touch-manipulation active:cursor-grabbing",
-        drag.isDragging ? "opacity-30" : "",
-        status === "wrong" && !dragging ? "dmp-shake" : "",
-        selected ? "outline outline-4 outline-offset-2 outline-[#f2b705]" : "",
-        isTarget && !over && !selected ? "outline-dashed outline-2 outline-offset-2 outline-[#85cb57]" : "",
-        over ? "scale-[1.03] outline outline-4 outline-offset-2 outline-[#f2b705]" : "",
-      ].join(" ")}
-    >
-      <AnswerFace pair={pair} status={status} showGrip={!locked && status !== "wrong"} />
-      {over ? (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[12px] bg-[#f2b705]/85 text-[#0b0b0f]">
-          <span className="flex items-center gap-1.5 text-[13px] font-extrabold">
-            <SwapIcon className="h-5 w-5" /> Swap
+    <>
+      <div
+        ref={(node) => {
+          drag.setNodeRef(node);
+          drop.setNodeRef(node);
+        }}
+        {...(locked ? {} : drag.listeners)}
+        {...(locked ? {} : drag.attributes)}
+        onClick={locked ? undefined : onTap}
+        aria-label={`Answer: ${answerLabel(pair)}`}
+        aria-pressed={locked ? undefined : selected}
+        className={[
+          "relative h-full min-w-0 rounded-[12px] transition-transform duration-150",
+          locked ? "" : "cursor-grab touch-manipulation active:cursor-grabbing",
+          drag.isDragging ? "opacity-30" : "",
+          status === "wrong" && !dragging ? "dmp-shake" : "",
+          selected ? "outline outline-4 outline-offset-2 outline-[#f2b705]" : "",
+          isTarget && !over && !selected ? "outline-dashed outline-2 outline-offset-2 outline-[#85cb57]" : "",
+          over ? "scale-[1.03] outline outline-4 outline-offset-2 outline-[#f2b705]" : "",
+        ].join(" ")}
+      >
+        <AnswerFace
+          pair={pair}
+          status={status}
+          showGrip={!locked && status !== "wrong"}
+          onZoom={zoomSrc ? () => setZoomed(true) : undefined}
+        />
+        {over ? (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[12px] bg-[#f2b705]/85 text-[#0b0b0f]">
+            <span className="flex items-center gap-1.5 text-[13px] font-extrabold">
+              <SwapIcon className="h-5 w-5" /> Swap
+            </span>
           </span>
-        </span>
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+
+      {zoomed && zoomSrc
+        ? createPortal(
+            <ImageViewer src={zoomSrc} alt={answerLabel(pair)} onClose={() => setZoomed(false)} />,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 
@@ -243,29 +280,10 @@ function PairRow({
   status: Status;
   children: React.ReactNode;
 }) {
-  const numberTone =
-    status === "correct"
-      ? "text-[#4c9a1f]/40"
-      : status === "wrong"
-        ? "text-[#d33a2c]/35"
-        : "text-[#85cb57]/55";
-
   return (
     <div
       className={`relative grid h-full min-w-0 grid-cols-[1fr_46%] overflow-hidden transition-colors ${index > 0 ? "border-t-2 border-[#0b0b0f]" : ""} ${rowTone(status)}`}
     >
-      {/* background number */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 84 100"
-        preserveAspectRatio="xMinYMid meet"
-        className={`pointer-events-none absolute inset-y-0 left-1 h-full w-auto select-none overflow-visible transition-colors ${numberTone}`}
-      >
-        <text x="0" y="97" fontSize="130" fontWeight="900" fill="currentColor" fontFamily="inherit">
-          {index + 1}
-        </text>
-      </svg>
-
       <div className="relative z-10 flex min-w-0 items-center p-2.5">
         <p className="text-[14px] font-bold leading-snug">{clue.clue}</p>
       </div>
