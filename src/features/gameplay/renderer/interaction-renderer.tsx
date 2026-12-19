@@ -17,6 +17,8 @@ import { WordRootInteraction } from "@/features/interactions/word-root/word-root
 import { ImageTextSAnswerInteraction } from "@/features/interactions/image-text-sanswer/image-text-sanswer-interaction";
 import dynamic from "next/dynamic";
 import type { InteractionState } from "@/features/gameplay/progress/resume";
+import { DragMatchPairsInteraction } from "@/features/interactions/drag-match-pairs/drag-match-pairs-interaction";
+
 
 const BorderHopInteraction = dynamic(() =>
   import("@/features/interactions/border-hop/border-hop-interaction").then((module) => module.BorderHopInteraction),
@@ -236,7 +238,20 @@ export function InteractionRenderer({
           showIntro={showIntro}
           onIntroComplete={onIntroComplete}
           hints={hints}
-          editionTitle={editionTitle} 
+          editionTitle={editionTitle}
+        />
+      );
+    case "drag-match-pairs":
+      return (
+        <DragMatchPairsInteraction
+          key={stage.id}
+          stage={stage}
+          onAnswer={onAnswer}
+          disabled={disabled}
+          retryCount={retryCount}
+          attemptsRemaining={attemptsRemaining}
+          showIntro={showIntro}
+          onIntroComplete={onIntroComplete}
         />
       );
     default:
