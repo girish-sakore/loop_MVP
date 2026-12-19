@@ -1,13 +1,10 @@
 .
-├── .cursor
-├── .env
-├── .env.example
-├── .gitignore
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── README.md
 ├── directory_structure.txt
 ├── eslint.config.mjs
+├── import-sample.json
 ├── middleware.ts
 ├── next-env.d.ts
 ├── next.config.ts
@@ -34,6 +31,22 @@
 │   │   │   └── migration.sql
 │   │   ├── 20260810085536_add_node_progress
 │   │   │   └── migration.sql
+│   │   ├── 20260917120000_persist_stage_attempts
+│   │   │   └── migration.sql
+│   │   ├── 20260929033425_add_progress_sync_fields
+│   │   │   └── migration.sql
+│   │   ├── 20261004090446_add_user_streak
+│   │   │   └── migration.sql
+│   │   ├── 20261012061659_add_games_and_editions
+│   │   │   └── migration.sql
+│   │   ├── 20261021000000_add_user_streak_days
+│   │   │   └── migration.sql
+│   │   ├── 20261026035747_add_hints_used
+│   │   │   └── migration.sql
+│   │   ├── 20261104090000_add_answer_results_and_normalize_progress_status
+│   │   │   └── migration.sql
+│   │   ├── 20261118170636_game_input_mode
+│   │   │   └── migration.sql
 │   │   └── migration_lock.toml
 │   └── schema.prisma
 ├── prisma.config.ts
@@ -41,6 +54,8 @@
 │   ├── file.svg
 │   ├── globe.svg
 │   ├── images
+│   │   ├── benji-bhai.jpg
+│   │   ├── benji-franky.jpg
 │   │   ├── books.jpg
 │   │   ├── healthy.jpg
 │   │   ├── papaer-effect.png
@@ -50,7 +65,12 @@
 │   │       └── salt-village-bg.png
 │   ├── next.svg
 │   ├── vercel.svg
-│   └── window.svg
+│   ├── window.svg
+│   └── word-root.png
+├── scripts
+│   ├── convert-edition.cjs
+│   ├── import-sample.json
+│   └── r2-test.mjs
 ├── src
 │   ├── app
 │   │   ├── (gameplay)
@@ -59,23 +79,71 @@
 │   │   │   │       └── [nodeId]
 │   │   │   │           └── page.tsx
 │   │   │   ├── layout.tsx
+│   │   │   ├── library
+│   │   │   │   └── page.tsx
 │   │   │   ├── map
 │   │   │   │   └── page.tsx
 │   │   │   ├── profile
 │   │   │   │   └── page.tsx
+│   │   │   ├── replay
+│   │   │   │   └── [editionId]
+│   │   │   │       ├── [nodeId]
+│   │   │   │       │   └── page.tsx
+│   │   │   │       ├── page.tsx
+│   │   │   │       └── summary
+│   │   │   │           └── page.tsx
 │   │   │   └── summary
 │   │   │       └── page.tsx
 │   │   ├── (marketing)
 │   │   │   ├── layout.tsx
 │   │   │   ├── login
 │   │   │   │   └── page.tsx
-│   │   │   ├── old_pricing
+│   │   │   ├── page.tsx
+│   │   │   ├── pricing
 │   │   │   │   └── page.tsx
-│   │   │   └── page.tsx
+│   │   │   ├── privacy-policy
+│   │   │   │   └── page.tsx
+│   │   │   └── terms-of-service
+│   │   │       └── page.tsx
 │   │   ├── (standalone)
-│   │   │   └── pricing
+│   │   │   ├── admin
+│   │   │   │   ├── editions
+│   │   │   │   │   ├── [id]
+│   │   │   │   │   │   └── page.tsx
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── games
+│   │   │   │   │   └── [id]
+│   │   │   │   │       └── page.tsx
+│   │   │   │   ├── layout.tsx
+│   │   │   │   └── page.tsx
+│   │   │   ├── admin-preview
+│   │   │   │   └── [gameId]
+│   │   │   │       ├── page.tsx
+│   │   │   │       └── summary
+│   │   │   │           └── page.tsx
+│   │   │   └── links-builder
 │   │   │       └── page.tsx
 │   │   ├── api
+│   │   │   ├── admin
+│   │   │   │   ├── editions
+│   │   │   │   │   ├── [id]
+│   │   │   │   │   │   ├── games
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── order
+│   │   │   │   │   │   │   └── route.ts
+│   │   │   │   │   │   ├── route.ts
+│   │   │   │   │   │   └── schedule
+│   │   │   │   │   │       └── route.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── games
+│   │   │   │   │   ├── [id]
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── import
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── uploads
+│   │   │   │       └── sign
+│   │   │   │           └── route.ts
 │   │   │   ├── auth
 │   │   │   │   └── [...better-auth]
 │   │   │   │       └── route.ts
@@ -97,9 +165,24 @@
 │   │   │           └── route.ts
 │   │   ├── globals.css
 │   │   ├── layout.tsx
-│   │   └── not-found.tsx
+│   │   ├── marketing.css
+│   │   ├── matchbox.css
+│   │   ├── not-found.tsx
+│   │   ├── robots.ts
+│   │   └── sitemap.ts
 │   ├── components
+│   │   ├── admin
+│   │   │   ├── api.ts
+│   │   │   ├── create-edition-form.tsx
+│   │   │   ├── delete-game-button.tsx
+│   │   │   ├── edition-builder.tsx
+│   │   │   ├── game-editor.tsx
+│   │   │   ├── image-pipeline.ts
+│   │   │   ├── preview-buttons.tsx
+│   │   │   ├── ui.tsx
+│   │   │   └── upload-form.tsx
 │   │   ├── edition-intro
+│   │   │   ├── category-key.ts
 │   │   │   ├── edition-completed.tsx
 │   │   │   ├── edition-cta.tsx
 │   │   │   ├── edition-focus.tsx
@@ -110,6 +193,11 @@
 │   │   │   ├── feedback-modal.tsx
 │   │   │   ├── progress-bar.tsx
 │   │   │   └── reveal-state.tsx
+│   │   ├── hints
+│   │   │   ├── hint-button.tsx
+│   │   │   └── hint-sheet.tsx
+│   │   ├── landing
+│   │   │   └── sections.tsx
 │   │   ├── landing-page
 │   │   │   ├── final-cta.tsx
 │   │   │   ├── footer.tsx
@@ -123,39 +211,53 @@
 │   │   │   ├── bottom-nav.tsx
 │   │   │   ├── floating-header.tsx
 │   │   │   ├── mobile-container.tsx
+│   │   │   ├── navbar-server.tsx
 │   │   │   ├── navbar.tsx
+│   │   │   ├── navigation-overlay.tsx
 │   │   │   └── top-bar.tsx
-│   │   ├── map
-│   │   │   ├── map-canvas.tsx
-│   │   │   ├── map-nav-toggle.tsx
-│   │   │   ├── map-node.tsx
-│   │   │   ├── stage-popup.tsx
-│   │   │   └── village-title-card.tsx
+│   │   ├── legal
+│   │   │   └── legal-page.tsx
+│   │   ├── loop-app
+│   │   │   └── home-view.tsx
+│   │   ├── matchbox
+│   │   │   ├── cat-button.tsx
+│   │   │   ├── hero-illustration.tsx
+│   │   │   ├── icons.tsx
+│   │   │   ├── library-edition-popup.tsx
+│   │   │   ├── library-view.tsx
+│   │   │   ├── recent-games.tsx
+│   │   │   ├── streak-card.tsx
+│   │   │   ├── strike-link.tsx
+│   │   │   └── theme-picker.tsx
 │   │   ├── motion
-│   │   │   └── fade-in.tsx
+│   │   │   ├── fade-in.tsx
+│   │   │   └── icons.tsx
 │   │   ├── pricing
 │   │   │   ├── pricing-benefits.tsx
 │   │   │   ├── pricing-checkout.tsx
+│   │   │   ├── pricing-extras.tsx
 │   │   │   ├── pricing-footer.tsx
 │   │   │   ├── pricing-header.tsx
 │   │   │   ├── pricing-manage.tsx
 │   │   │   └── pricing-plans.tsx
 │   │   ├── profile
 │   │   │   ├── logout-button.tsx
-│   │   │   ├── profile-avatar.tsx
-│   │   │   ├── profile-editions.tsx
-│   │   │   ├── profile-header.tsx
-│   │   │   ├── profile-stats.tsx
+│   │   │   ├── profile-view.tsx
 │   │   │   └── user-menu.tsx
 │   │   ├── summary
+│   │   │   ├── blog-reveal.tsx
 │   │   │   ├── summary-actions.tsx
 │   │   │   ├── summary-hero.tsx
 │   │   │   └── summary-stats.tsx
 │   │   └── ui
+│   │       ├── ImageViewer.tsx
 │   │       ├── choice-card.tsx
 │   │       ├── gameplay-card.tsx
+│   │       ├── image-lightbox.tsx
 │   │       ├── premium-card.tsx
-│   │       └── progress-bar.tsx
+│   │       ├── progress-bar.tsx
+│   │       ├── slow-link.tsx
+│   │       └── zoomable-image.tsx
 │   ├── content
 │   │   └── editions
 │   │       └── edition-001.json
@@ -163,69 +265,195 @@
 │   │   ├── auth
 │   │   │   └── login-form.tsx
 │   │   ├── editions
-│   │   │   └── edition-content.ts
+│   │   │   ├── edition-content.ts
+│   │   │   ├── node-order.ts
+│   │   │   └── snapshot.ts
 │   │   ├── gameplay
 │   │   │   ├── engine
+│   │   │   │   ├── deck.ts
 │   │   │   │   └── gameplay-engine.tsx
+│   │   │   ├── hints
+│   │   │   │   ├── api.ts
+│   │   │   │   ├── registry.ts
+│   │   │   │   ├── rules.ts
+│   │   │   │   └── types.ts
+│   │   │   ├── preview
+│   │   │   │   └── close-preview.ts
 │   │   │   ├── progress
-│   │   │   │   └── index.ts
+│   │   │   │   ├── index.ts
+│   │   │   │   ├── progress-row.server.ts
+│   │   │   │   ├── resume.ts
+│   │   │   │   ├── use-interaction-progress.tsx
+│   │   │   │   ├── use-progress-sync.ts
+│   │   │   │   └── useInteractionProgress.ts
 │   │   │   ├── renderer
 │   │   │   │   └── interaction-renderer.tsx
 │   │   │   ├── scoring
 │   │   │   │   └── index.ts
 │   │   │   ├── shell
 │   │   │   │   └── gameplay-shell.tsx
+│   │   │   ├── stages.ts
 │   │   │   └── transitions
 │   │   │       └── index.ts
+│   │   ├── games
+│   │   │   ├── game-schemas.ts
+│   │   │   └── queries.ts
 │   │   ├── interactions
+│   │   │   ├── border-hop
+│   │   │   │   ├── README.md
+│   │   │   │   ├── border-hop-interaction.tsx
+│   │   │   │   ├── border-hop-map.tsx
+│   │   │   │   ├── border-hop-rules.ts
+│   │   │   │   ├── border-hop.module.css
+│   │   │   │   ├── borders.json
+│   │   │   │   └── world-map.ts
+│   │   │   ├── clue-connect
+│   │   │   │   └── clue-connect-interaction.tsx
+│   │   │   ├── color-match
+│   │   │   │   ├── ColorIcon.tsx
+│   │   │   │   ├── clue-card.tsx
+│   │   │   │   ├── clue-grid.tsx
+│   │   │   │   ├── color-match-header.tsx
+│   │   │   │   ├── color-match-interaction.tsx
+│   │   │   │   ├── color-match-intro.tsx
+│   │   │   │   ├── dragged-swatch.tsx
+│   │   │   │   ├── expanded-clue-card.tsx
+│   │   │   │   ├── swatch-tray.tsx
+│   │   │   │   ├── use-color-match-game.ts
+│   │   │   │   └── win-banner.tsx
 │   │   │   ├── drag-drop
-│   │   │   │   └── drag-drop-interaction.tsx
+│   │   │   │   ├── builder
+│   │   │   │   │   └── links-builder.tsx
+│   │   │   │   ├── drag-drop-interaction.tsx
+│   │   │   │   └── patterns
+│   │   │   │       ├── auto-path-router.ts
+│   │   │   │       ├── index.ts
+│   │   │   │       ├── pattern-registry.ts
+│   │   │   │       ├── pattern-resolver.ts
+│   │   │   │       └── types.ts
+│   │   │   ├── drag-match-pairs
+│   │   │   │   └── drag-match-pairs-interaction.tsx
 │   │   │   ├── fill-blank
 │   │   │   │   ├── blank-drop-zone.tsx
 │   │   │   │   ├── fill-blank-interaction.tsx
 │   │   │   │   ├── parse-prompt.tsx
 │   │   │   │   ├── word-bank.tsx
 │   │   │   │   └── word-chip.tsx
+│   │   │   ├── fill-blank-text
+│   │   │   │   ├── fill-blank-text-hint-popup.tsx
+│   │   │   │   └── fill-blank-text-interaction.tsx
+│   │   │   ├── four-way-swipe
+│   │   │   │   └── four-way-swipe-interaction.tsx
 │   │   │   ├── image-select
 │   │   │   │   └── image-select-interaction.tsx
+│   │   │   ├── image-text-sanswer
+│   │   │   │   ├── image-text-sanswer-interaction.tsx
+│   │   │   │   └── readme.md
+│   │   │   ├── match-pairs
+│   │   │   │   └── match-pairs-interaction.tsx
 │   │   │   ├── reorder
 │   │   │   │   └── reorder-interaction.tsx
 │   │   │   ├── shared
+│   │   │   │   ├── answer-match.ts
 │   │   │   │   └── coming-soon-interaction.tsx
 │   │   │   ├── swipe
 │   │   │   │   └── swipe-interaction.tsx
-│   │   │   └── timeline-builder
-│   │   │       ├── event-card.tsx
-│   │   │       ├── timeline-builder.tsx
-│   │   │       └── timeline-slot.tsx
-│   │   └── map
-│   │       ├── map-config.ts
-│   │       ├── map-content.ts
-│   │       ├── types.ts
-│   │       └── village-layouts.ts
+│   │   │   ├── timeline-builder
+│   │   │   │   ├── event-card.tsx
+│   │   │   │   ├── scoring.ts
+│   │   │   │   ├── timeline-builder.tsx
+│   │   │   │   └── timeline-slot.tsx
+│   │   │   └── word-root
+│   │   │       ├── WordRootGame.tsx
+│   │   │       ├── camera
+│   │   │       │   └── types.ts
+│   │   │       ├── components
+│   │   │       │   ├── ClueNode.tsx
+│   │   │       │   ├── ConnectionPaths.tsx
+│   │   │       │   ├── ExpandedClue.tsx
+│   │   │       │   ├── GameBoard.tsx
+│   │   │       │   ├── GameViewport.tsx
+│   │   │       │   ├── Grid.tsx
+│   │   │       │   └── RootWord.tsx
+│   │   │       ├── data
+│   │   │       │   └── salt-puzzle.ts
+│   │   │       ├── hooks
+│   │   │       │   ├── useBoardDrag.ts
+│   │   │       │   ├── useCamera.ts
+│   │   │       │   └── useReducedMotion.ts
+│   │   │       ├── index.ts
+│   │   │       ├── types.ts
+│   │   │       └── word-root-interaction.tsx
+│   │   ├── landing
+│   │   │   └── landing-content.ts
+│   │   ├── recent-games
+│   │   │   ├── get-recent-games.ts
+│   │   │   └── types.ts
+│   │   ├── replay
+│   │   │   └── totals.ts
+│   │   ├── streak
+│   │   │   ├── dates.ts
+│   │   │   ├── get-streak.ts
+│   │   │   ├── record-completion.server.ts
+│   │   │   └── types.ts
+│   │   └── summery
+│   │       ├── build-summary-items.ts
+│   │       └── edition-summary-data.server.ts
 │   ├── hooks
 │   │   ├── use-edition.ts
 │   │   └── use-razorpay-checkout.ts
 │   ├── lib
+│   │   ├── admin-page.ts
+│   │   ├── assets.ts
 │   │   ├── auth-client.ts
 │   │   ├── auth-session.ts
 │   │   ├── auth.ts
+│   │   ├── contact.ts
+│   │   ├── date-ist.ts
 │   │   ├── db.ts
 │   │   ├── edition-progress.ts
 │   │   ├── fonts.ts
-│   │   └── razorpay-server.ts
+│   │   ├── http-error.ts
+│   │   ├── image-refs.ts
+│   │   ├── marketing-fonts.ts
+│   │   ├── matchbox
+│   │   │   ├── game-order.ts
+│   │   │   ├── icons.tsx
+│   │   │   ├── palettes.ts
+│   │   │   ├── sparks.ts
+│   │   │   └── type-style.ts
+│   │   ├── navigation-loading.ts
+│   │   ├── nodemailer.ts
+│   │   ├── premium.ts
+│   │   ├── r2.ts
+│   │   ├── razorpay-server.ts
+│   │   └── require-creator.ts
 │   ├── prototypes
 │   │   ├── design-code
 │   │   └── profile-screen.html
 │   ├── stores
 │   │   ├── gameplay-store.ts
 │   │   └── ui-store.ts
+│   ├── styles
+│   │   ├── login-badge.module.css
+│   │   └── marketing.css
 │   ├── theme
 │   │   └── tokens.ts
 │   └── types
 │       ├── gameplay.ts
 │       └── razorpay-checkout.d.ts
 ├── tailwind.config.ts
-└── tsconfig.json
+├── tests
+│   ├── border-hop-interaction.test.cjs
+│   ├── border-hop.test.cjs
+│   ├── gameplay-refresh.test.cjs
+│   ├── match-pairs-retry.test.cjs
+│   ├── match-pairs-scoring.test.cjs
+│   └── test-data
+│       ├── content.sql
+│       └── setup.md
+├── tsconfig.json
+├── tsconfig.tsbuildinfo
+└── typescript
 
-79 directories, 149 files
+145 directories, 312 files
