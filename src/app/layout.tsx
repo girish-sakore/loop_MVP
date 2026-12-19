@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next"
 import { anton, abril, dmSans, titanOne } from "@/lib/fonts";
 import { themeInitScript } from "@/lib/matchbox/palettes";
 import "../styles/marketing.css";
@@ -30,6 +31,7 @@ export default function RootLayout({
       <body className="min-h-dvh w-full bg-surface font-jakarta">
         {children}
         <NavigationOverlay />
+        <Analytics />
       </body>
     </html>
   );
