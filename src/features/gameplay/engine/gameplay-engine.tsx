@@ -38,6 +38,7 @@ import {
   replayTotalsQuery,
   type ReplayTotals,
 } from "@/features/replay/totals";
+import { withSlowLoading } from "@/lib/navigation-loading";
 
 interface GameplayEngineProps {
   editionId: string;
@@ -293,7 +294,7 @@ export function GameplayEngine({
     return () => { cancelled = true; };
   }, [stages, initialStage, initialProgress, sessionKey, storageKey, applySnapshot, isReplay, save, preview]);
 
-    const completeProgress = useCallback(async (): Promise<ReplayAttempt | null> => {
+  const completeProgress = useCallback(async (): Promise<ReplayAttempt | null> => {
     if (preview) return null;
     const completionResults = repairPassedColorMatchLedger(stage, stagePassed, answerResults);
 
@@ -319,11 +320,13 @@ export function GameplayEngine({
     return null;
   }, [editionId, nodeId, preview, stage, stagePassed, answerResults, storageKey, flush, isReplay]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (!ready) return;
     if ((completed || !stage) && !hasNavigated.current) {
-      hasNavigated.current = true;
-      completeProgress()
+      const run = preview
+        ? completeProgress()
+        : withSlowLoading(completeProgress, { keepUntilNavigation: true });
+      run
         .then((attempt) => {
           if (preview) {
             window.location.assign(summaryHref || exitHref || "/admin");

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/slow-link";
 import { useEffect } from "react";
 import { EditionHero } from "@/components/edition-intro/edition-hero";
 import StrikeLink from "@/components/matchbox/strike-link";

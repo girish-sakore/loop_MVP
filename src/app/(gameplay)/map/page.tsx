@@ -1,6 +1,5 @@
-import Link from "next/link";
+import Link from "@/components/ui/slow-link";
 import { redirect } from "next/navigation";
-
 import BottomNav from "@/components/layout/bottom-nav";
 import { MobileContainer } from "@/components/layout/mobile-container";
 import { EditionHero } from "@/components/edition-intro/edition-hero";
