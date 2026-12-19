@@ -3,6 +3,7 @@ import { anton, abril, dmSans, titanOne } from "@/lib/fonts";
 import { themeInitScript } from "@/lib/matchbox/palettes";
 import "../styles/marketing.css";
 import "./globals.css";
+import NavigationOverlay from "@/components/layout/navigation-overlay";
 
 export const metadata: Metadata = {
   title: "Loop",
@@ -28,6 +29,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-dvh w-full bg-surface font-jakarta">
         {children}
+        <NavigationOverlay />
       </body>
     </html>
   );

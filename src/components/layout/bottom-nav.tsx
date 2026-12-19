@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/slow-link"
 import { usePathname } from "next/navigation";
 import { NavLibrary, NavProfile, NavToday } from "@/components/matchbox/icons";
 
