@@ -39,6 +39,7 @@ import {
   type ReplayTotals,
 } from "@/features/replay/totals";
 import { withSlowLoading } from "@/lib/navigation-loading";
+import { preloadInteraction } from "@/features/gameplay/renderer/interaction-loaders";
 
 interface GameplayEngineProps {
   editionId: string;
@@ -179,6 +180,13 @@ export function GameplayEngine({
     prefetchImages(imageUrlsToPrefetch);
   }, [imageUrlsToPrefetch, ready]);
 
+  // Warm the current and next stage's code so stage changes never wait on a download.
+  useEffect(() => {
+    if (!ready) return;
+    preloadInteraction(stage?.type);
+    preloadInteraction(stages[nextIndexAfterStage(stages, currentStage)]?.type);
+  }, [ready, stage?.type, stages, currentStage]);
+  
   const applySnapshot = useCallback((snapshot: GameplaySnapshot) => {
     restore(snapshot);
     hasNavigated.current = false;
