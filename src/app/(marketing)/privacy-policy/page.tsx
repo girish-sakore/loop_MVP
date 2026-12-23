@@ -24,6 +24,7 @@ const sections: LegalSection[] = [
       "Gameplay Data: edition and game progress, completed games, streak history and answer results.",
       "Payment Data: if you subscribe to Premium, payments are handled by Razorpay. We receive your subscription status and transaction references, never your card or bank details.",
       "Technical & Usage Data: Standard browser and device information, IP address, and interaction logs.",
+      "We use cookies and anonymous usage analytics to understand how people play, which features they enjoy, and how we can improve your daily trivia experience."
     ],
   },
   {
