@@ -340,7 +340,7 @@ export function FourWaySwipeInteraction({
                   className={`relative min-h-0 flex-1 ${clueText ? "border-b-[3px]" : ""}`}
                   style={{ borderColor: INK, background: PAGE }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={media.image}
                     alt={media.imageAlt ?? ""}

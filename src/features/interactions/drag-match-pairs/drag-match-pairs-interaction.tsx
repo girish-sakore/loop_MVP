@@ -141,7 +141,7 @@ function AnswerFace({
       className={`relative flex w-full select-none flex-col gap-1.5 overflow-hidden rounded-[12px] border-2 border-b-4 bg-[#fffdf7] p-1.5 ${fill ? "h-full" : ""} ${cardBorder(status)}`}
     >
       {answer.image ? (
-        // eslint-disable-next-line @next/next/no-img-element
+         
         <img src={answer.image} alt="" draggable={false} className="pointer-events-none h-[120px] w-full flex-none rounded-lg object-cover" />
       ) : answer.emoji || answer.background ? (
         <div
