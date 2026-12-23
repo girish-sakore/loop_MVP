@@ -74,6 +74,7 @@ const cssColor = z
   );
 const imageSelect = z.object({
   ...base,
+  hideLabels: z.boolean().optional(),
   options: z
     .array(z.object({ id: text, label: text, image: imageUrl, isCorrect: z.boolean(), feedback: text }))
     .min(2)

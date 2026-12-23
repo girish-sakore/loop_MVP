@@ -61,7 +61,14 @@ export function ImageSelectInteraction({
     if (!option) return;
 
     setSelection({ retryCount, optionId: selected, submitted: true });
-    onAnswer({ correct: option.isCorrect, feedback: option.feedback });
+    onAnswer({
+      correct: option.isCorrect,
+      // Wrong-answer feedback names the picture, so swap it when labels are hidden
+      feedback:
+        stage.hideLabels && !option.isCorrect
+          ? "Not quite. Look closely and try another picture."
+          : option.feedback,
+    });
   }
 
   if (showIntro) {
@@ -69,6 +76,7 @@ export function ImageSelectInteraction({
       <ImageSelectIntro
         title={stage.question}
         options={stage.options}
+        hideLabels={stage.hideLabels}
         onStart={startGame}
       />
     );
@@ -97,16 +105,24 @@ export function ImageSelectInteraction({
           const showResult = isSubmitted && isSelected;
           const isOddLast =
             stage.options.length % 2 === 1 && index === stage.options.length - 1;
+          // Hidden labels stay hidden after guessing, so retries aren't spoiled
+          const showLabel = !stage.hideLabels;
+          const sideBySide = isOddLast && showLabel;
 
           return (
             <motion.button
               key={option.id}
+              type="button"
               whileTap={{ scale: 0.97 }}
               onClick={() => handleSelect(option.id)}
               disabled={disabled || isSubmitted}
+              aria-label={showLabel ? option.label : `Option ${index + 1}`}
+              aria-pressed={isSelected}
               className={`relative min-h-0 overflow-hidden rounded-md border border-[#0b0b0f] text-left shadow-[0_5px_0_rgba(11,11,15,0.16)] transition-all duration-200 ${
-                isOddLast
-                  ? "col-span-2 grid grid-cols-[44%_minmax(0,1fr)]"
+                isOddLast ? "col-span-2" : ""
+              } ${
+                sideBySide
+                  ? "grid grid-cols-[44%_minmax(0,1fr)]"
                   : "flex flex-col"
               }`}
               style={{
@@ -114,23 +130,27 @@ export function ImageSelectInteraction({
                   showResult && option.isCorrect
                     ? "var(--secondary-container)"
                     : showResult && !option.isCorrect
-                    ? "var(--error-container)"
-                    : isSelected
-                    ? "#eef6dd"
-                    : "var(--surface-container-lowest)",
+                      ? "var(--error-container)"
+                      : isSelected
+                        ? "#eef6dd"
+                        : "var(--surface-container-lowest)",
                 boxShadow:
                   showResult && option.isCorrect
                     ? "0 6px 0 #0b0b0f, 0 0 0 4px var(--secondary)"
                     : showResult && !option.isCorrect
-                    ? "0 6px 0 #0b0b0f, 0 0 0 4px var(--error)"
-                    : isSelected
-                    ? "0 6px 0 #0b0b0f, 0 0 0 3px #0b0b0f"
-                    : "0 6px 0 #0b0b0f",
+                      ? "0 6px 0 #0b0b0f, 0 0 0 4px var(--error)"
+                      : isSelected
+                        ? "0 6px 0 #0b0b0f, 0 0 0 3px #0b0b0f"
+                        : "0 6px 0 #0b0b0f",
               }}
             >
               <div
                 className={`flex min-h-0 w-full items-center justify-center overflow-hidden border-[#0b0b0f] ${
-                  isOddLast ? "h-full border-r" : "flex-1 border-b"
+                  sideBySide
+                    ? "h-full border-r"
+                    : showLabel
+                      ? "flex-1 border-b"
+                      : "flex-1"
                 }`}
                 style={{ backgroundColor: "var(--surface-container-high)" }}
               >
@@ -147,13 +167,21 @@ export function ImageSelectInteraction({
                 )}
               </div>
 
-              <div className="flex min-h-[58px] items-center justify-between gap-2 px-3 py-2">
-                <span
-                  className="min-w-0 text-[15px] font-extrabold leading-tight"
-                  style={{ color: "var(--on-surface)" }}
-                >
-                  {option.label}
-                </span>
+              <div
+                className={
+                  showLabel
+                    ? "flex min-h-[58px] items-center justify-between gap-2 px-3 py-2"
+                    : "absolute right-2 top-2 flex rounded-full bg-white p-1"
+                }
+              >
+                {showLabel && (
+                  <span
+                    className="min-w-0 text-[15px] font-extrabold leading-tight"
+                    style={{ color: "var(--on-surface)" }}
+                  >
+                    {option.label}
+                  </span>
+                )}
                 <span
                   className="material-symbols-outlined flex-shrink-0"
                   style={{
@@ -162,10 +190,10 @@ export function ImageSelectInteraction({
                       showResult && option.isCorrect
                         ? "var(--secondary)"
                         : showResult && !option.isCorrect
-                        ? "var(--error)"
-                        : isSelected
-                        ? "#0b0b0f"
-                        : "var(--outline)",
+                          ? "var(--error)"
+                          : isSelected
+                            ? "#0b0b0f"
+                            : "var(--outline)",
                     fontVariationSettings:
                       showResult || isSelected ? "'FILL' 1" : "'FILL' 0",
                   }}
@@ -173,10 +201,10 @@ export function ImageSelectInteraction({
                   {showResult && option.isCorrect
                     ? "check_circle"
                     : showResult && !option.isCorrect
-                    ? "cancel"
-                    : isSelected
-                    ? "radio_button_checked"
-                    : "radio_button_unchecked"}
+                      ? "cancel"
+                      : isSelected
+                        ? "radio_button_checked"
+                        : "radio_button_unchecked"}
                 </span>
               </div>
             </motion.button>
@@ -203,10 +231,12 @@ export function ImageSelectInteraction({
 function ImageSelectIntro({
   title,
   options,
+  hideLabels,
   onStart,
 }: {
   title: string;
   options: ImageSelectStage["options"];
+  hideLabels?: boolean;
   onStart: () => void;
 }) {
   const previewOptions = options.slice(0, 3);
@@ -253,7 +283,11 @@ function ImageSelectIntro({
                 }}
                 className={`absolute h-[172px] w-[132px] overflow-hidden rounded-md border-[3px] border-[#0b0b0f] bg-[#fffdf7] shadow-[0_7px_0_#0b0b0f] ${transforms[index]}`}
               >
-                <div className="h-[118px] border-b-[3px] border-[#0b0b0f] bg-[#eadfd1]">
+                <div
+                  className={`border-[#0b0b0f] bg-[#eadfd1] ${
+                    hideLabels ? "h-full" : "h-[118px] border-b-[3px]"
+                  }`}
+                >
                   {option.image ? (
                     <img
                       src={option.image}
@@ -268,11 +302,13 @@ function ImageSelectIntro({
                     </div>
                   )}
                 </div>
-                <div className="flex h-[51px] items-center px-2">
-                  <span className="line-clamp-2 text-[13px] font-extrabold leading-tight">
-                    {option.label}
-                  </span>
-                </div>
+                {!hideLabels && (
+                  <div className="flex h-[51px] items-center px-2">
+                    <span className="line-clamp-2 text-[13px] font-extrabold leading-tight">
+                      {option.label}
+                    </span>
+                  </div>
+                )}
               </motion.div>
             );
           })}

@@ -36,6 +36,7 @@ export type { StageHints } from "@/features/gameplay/hints/types";
 
 export type ImageSelectStage = StageBase & {
   type: "image-select";
+  hideLabels?: boolean;
   options: Array<{
     id: string;
     label: string;
