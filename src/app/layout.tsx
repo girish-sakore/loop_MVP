@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next"
+import { Analytics } from "@vercel/analytics/next";
 import { anton, abril, dmSans, titanOne } from "@/lib/fonts";
 import { themeInitScript } from "@/lib/matchbox/palettes";
+import { consentInitScript } from "@/lib/analytics";
+import { Analytics as GoogleAnalytics } from "@/components/analytics/analytics";
+import { ConsentBanner } from "@/components/analytics/consent-banner";
 import "../styles/marketing.css";
 import "./globals.css";
 import NavigationOverlay from "@/components/layout/navigation-overlay";
+
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 export const metadata: Metadata = {
   title: "Loop",
@@ -27,10 +32,16 @@ export default function RootLayout({
         />
         {/* applies the saved matchbox theme before first paint */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+        {/* Consent Mode defaults (denied) must run before any GA call */}
+        {GA_ID && (
+          <script dangerouslySetInnerHTML={{ __html: consentInitScript(GA_ID) }} />
+        )}
       </head>
       <body className="min-h-dvh w-full bg-surface font-jakarta">
         {children}
         <NavigationOverlay />
+        <GoogleAnalytics />
+        <ConsentBanner />
         <Analytics />
       </body>
     </html>
