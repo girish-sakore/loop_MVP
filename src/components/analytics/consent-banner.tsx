@@ -42,7 +42,7 @@ export function ConsentBanner() {
       }}
     >
       <p style={{ margin: 0 }}>
-        We use Google Analytics to see how Loop is used. Read our{' '}
+        We use anonymous usage analytics to understand how people play and improve your daily trivia experience. You can accept or reject optional analytics without affecting your gameplay. Read our{' '}
         <Link href="/privacy-policy" style={{ fontWeight: 700 }}>privacy policy</Link>.
       </p>
       <div style={{ display: 'flex', gap: 8, marginTop: 10, justifyContent: 'flex-end' }}>
