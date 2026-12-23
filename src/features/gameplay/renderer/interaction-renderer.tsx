@@ -1,31 +1,82 @@
-"use client"; // only if it isn't already imported from a client module
+// features/gameplay/renderer/interaction-renderer.tsx
+// Replace everything from the first import down to (and including) the BorderHopInteraction
+// const with this block. The rest of the file (props type, the switch) stays exactly the same.
+
+"use client";
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import { mapImages } from "@/lib/image-refs";
 import { assetUrl } from "@/lib/assets";
-import { FillBlankInteraction } from "@/features/interactions/fill-blank/fill-blank-interaction";
-import { FillBlankTextInteraction } from "@/features/interactions/fill-blank-text/fill-blank-text-interaction";
-import { ImageSelectInteraction } from "@/features/interactions/image-select/image-select-interaction";
-import { DragDropInteraction } from "@/features/interactions/drag-drop/drag-drop-interaction";
-import { SwipeInteractionPlaceholder } from "@/features/interactions/swipe/swipe-interaction";
-import { FourWaySwipeInteraction } from "@/features/interactions/four-way-swipe/four-way-swipe-interaction";
-import { TimelineBuilder } from "@/features/interactions/timeline-builder/timeline-builder";
-import { ReorderInteractionPlaceholder } from "@/features/interactions/reorder/reorder-interaction";
-import { ClueConnectInteraction } from "@/features/interactions/clue-connect/clue-connect-interaction";
-import { ColorMatchInteraction } from "@/features/interactions/color-match/color-match-interaction";
-import { MatchPairsInteraction } from "@/features/interactions/match-pairs/match-pairs-interaction";
-import { WordRootInteraction } from "@/features/interactions/word-root/word-root-interaction";
-import { ImageTextSAnswerInteraction } from "@/features/interactions/image-text-sanswer/image-text-sanswer-interaction";
-import dynamic from "next/dynamic";
 import type { InteractionState } from "@/features/gameplay/progress/resume";
-import { DragMatchPairsInteraction } from "@/features/interactions/drag-match-pairs/drag-match-pairs-interaction";
-
-
-const BorderHopInteraction = dynamic(() =>
-  import("@/features/interactions/border-hop/border-hop-interaction").then((module) => module.BorderHopInteraction),
-);
-
 import type { Stage, StageHints } from "@/types/gameplay";
 import { STAGE_GROUP } from "@/features/gameplay/hints/registry";
+
+// Same colour as the gameplay shell, so a chunk that is still loading shows no flash.
+function InteractionFallback() {
+  return <div aria-hidden="true" className="min-h-[calc(100dvh-86px)] bg-[#f6f2ec]" />;
+}
+
+// next/dynamic needs the import() and the options object written inline in every call.
+const BorderHopInteraction = dynamic(
+  () => import("@/features/interactions/border-hop/border-hop-interaction").then((m) => m.BorderHopInteraction),
+  { loading: InteractionFallback },
+);
+const ImageSelectInteraction = dynamic(
+  () => import("@/features/interactions/image-select/image-select-interaction").then((m) => m.ImageSelectInteraction),
+  { loading: InteractionFallback },
+);
+const SwipeInteractionPlaceholder = dynamic(
+  () => import("@/features/interactions/swipe/swipe-interaction").then((m) => m.SwipeInteractionPlaceholder),
+  { loading: InteractionFallback },
+);
+const FourWaySwipeInteraction = dynamic(
+  () => import("@/features/interactions/four-way-swipe/four-way-swipe-interaction").then((m) => m.FourWaySwipeInteraction),
+  { loading: InteractionFallback },
+);
+const FillBlankInteraction = dynamic(
+  () => import("@/features/interactions/fill-blank/fill-blank-interaction").then((m) => m.FillBlankInteraction),
+  { loading: InteractionFallback },
+);
+const FillBlankTextInteraction = dynamic(
+  () => import("@/features/interactions/fill-blank-text/fill-blank-text-interaction").then((m) => m.FillBlankTextInteraction),
+  { loading: InteractionFallback },
+);
+const DragDropInteraction = dynamic(
+  () => import("@/features/interactions/drag-drop/drag-drop-interaction").then((m) => m.DragDropInteraction),
+  { loading: InteractionFallback },
+);
+const ClueConnectInteraction = dynamic(
+  () => import("@/features/interactions/clue-connect/clue-connect-interaction").then((m) => m.ClueConnectInteraction),
+  { loading: InteractionFallback },
+);
+const ColorMatchInteraction = dynamic(
+  () => import("@/features/interactions/color-match/color-match-interaction").then((m) => m.ColorMatchInteraction),
+  { loading: InteractionFallback },
+);
+const MatchPairsInteraction = dynamic(
+  () => import("@/features/interactions/match-pairs/match-pairs-interaction").then((m) => m.MatchPairsInteraction),
+  { loading: InteractionFallback },
+);
+const TimelineBuilder = dynamic(
+  () => import("@/features/interactions/timeline-builder/timeline-builder").then((m) => m.TimelineBuilder),
+  { loading: InteractionFallback },
+);
+const WordRootInteraction = dynamic(
+  () => import("@/features/interactions/word-root/word-root-interaction").then((m) => m.WordRootInteraction),
+  { loading: InteractionFallback },
+);
+const ReorderInteractionPlaceholder = dynamic(
+  () => import("@/features/interactions/reorder/reorder-interaction").then((m) => m.ReorderInteractionPlaceholder),
+  { loading: InteractionFallback },
+);
+const ImageTextSAnswerInteraction = dynamic(
+  () => import("@/features/interactions/image-text-sanswer/image-text-sanswer-interaction").then((m) => m.ImageTextSAnswerInteraction),
+  { loading: InteractionFallback },
+);
+const DragMatchPairsInteraction = dynamic(
+  () => import("@/features/interactions/drag-match-pairs/drag-match-pairs-interaction").then((m) => m.DragMatchPairsInteraction),
+  { loading: InteractionFallback },
+);
 
 type InteractionRendererProps = {
   stage: Stage;
