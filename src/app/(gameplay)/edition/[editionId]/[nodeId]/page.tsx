@@ -16,7 +16,7 @@ export default async function NodeGameplayPage({ params }: PageProps) {
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
   const userId = session.user.id;
-  const premium = hasPremium(session.user);
+  const premium = await hasPremium(userId);
 
   const [edition, featured] = await Promise.all([getEditionById(editionId), getFeaturedEdition()]);
   if (!edition) notFound();

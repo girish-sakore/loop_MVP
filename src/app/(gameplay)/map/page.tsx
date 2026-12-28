@@ -55,7 +55,7 @@ export default async function MapPage() {
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
   
-  const premium = hasPremium(session.user);
+  const premium = await hasPremium(session.user.id);
 
   const [streak, currentEdition] = await Promise.all([
     getStreak(session.user.id),
@@ -66,7 +66,7 @@ export default async function MapPage() {
     : new Map<string, NodeProgress>();
 
   const gameTiles = currentEdition
-    ? buildGameTiles(currentEdition, progress, hasPremium(session.user))
+    ? buildGameTiles(currentEdition, progress, premium)
     : [];
 
   const playable = gameTiles.filter((t) => t.node.status !== "locked");

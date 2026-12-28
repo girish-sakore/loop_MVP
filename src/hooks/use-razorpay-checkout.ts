@@ -98,7 +98,8 @@ export function useRazorpayCheckout({
 
               setState("success");
               onSuccess?.();
-              // Refresh server session so isPremium is updated everywhere
+              // Premium is read from the DB (getPremiumStatus), not the session,
+              // so this refresh shows the new state without re-login.
               router.refresh();
               resolve();
             } catch (err) {

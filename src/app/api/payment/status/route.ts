@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth-session";
-import { prisma } from "@/lib/db";
+import { getPremiumStatus } from "@/lib/premium";
 
 export async function GET() {
   try {
@@ -9,31 +9,12 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: {
-        isPremium: true,
-        plan: true,
-        subscriptionStart: true,
-        subscriptionEnd: true,
-      },
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found." }, { status: 404 });
-    }
-
-    // Auto-expire if past subscriptionEnd
-    const isActive =
-      user.isPremium &&
-      (user.subscriptionEnd === null ||
-        new Date(user.subscriptionEnd) > new Date());
+    const status = await getPremiumStatus(session.user.id);
 
     return NextResponse.json({
-      isPremium: isActive,
-      plan: user.plan,
-      subscriptionStart: user.subscriptionStart,
-      subscriptionEnd: user.subscriptionEnd,
+      isPremium: status.active,
+      plan: status.plan,
+      premiumUntil: status.until,
     });
   } catch (error) {
     console.error("[payment/status]", error);

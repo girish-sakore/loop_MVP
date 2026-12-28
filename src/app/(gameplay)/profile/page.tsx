@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getEditionSummaries } from "@/features/editions/edition-content";
 import { getAuthSession } from "@/lib/auth-session";
+import { getPremiumStatus } from "@/lib/premium";
 import { redirect } from "next/navigation";
 import { MobileContainer } from "@/components/layout/mobile-container";
 import BottomNav from "@/components/layout/bottom-nav";
@@ -13,33 +14,27 @@ export default async function ProfilePage() {
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
 
-  const user = session.user as {
-    name?: string | null;
-    email: string;
-    image?: string | null;
-    isPremium?: boolean;
-    plan?: string | null;
-    subscriptionEnd?: string | null;
-  };
+  const userId = session.user.id;
 
-  const identity: ProfileIdentity = {
-    name: user.name ?? "",
-    email: user.email,
-    image: user.image ?? null,
-    isPremium: user.isPremium ?? false,
-    plan: user.plan ?? null,
-    subscriptionEnd: user.subscriptionEnd ?? null,
-  };
-
-  const [streak, summaries, doneRows] = await Promise.all([
-    getStreak(session.user.id),
+  const [premium, streak, summaries, doneRows] = await Promise.all([
+    getPremiumStatus(userId),
+    getStreak(userId),
     getEditionSummaries(),
     prisma.userNodeProgress.groupBy({
       by: ["editionId"],
-      where: { userId: session.user.id, status: "completed" },
+      where: { userId, status: "completed" },
       _count: { _all: true },
     }),
   ]);
+
+  const identity: ProfileIdentity = {
+    name: session.user.name ?? "",
+    email: session.user.email,
+    image: session.user.image ?? null,
+    isPremium: premium.active,
+    plan: premium.plan,
+    subscriptionEnd: premium.until ? premium.until.toISOString() : null,
+  };
 
   const done = new Map(doneRows.map((r) => [r.editionId, r._count._all]));
   const editionsCompleted = summaries.filter((edition) => {

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth-session";
 import { prisma } from "@/lib/db";
 import { getRazorpayClient } from "@/lib/razorpay-server";
+import { getPremiumStatus } from "@/lib/premium";
 
 function safeCompare(a: string, b: string): boolean {
   const ba = Buffer.from(a, "utf8");
@@ -49,7 +50,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing payment fields." }, { status: 400 });
     }
 
-    // Verify signature
     const digest = createHmac("sha256", secret)
       .update(`${orderId}|${paymentId}`)
       .digest("hex");
@@ -62,7 +62,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Payments not configured." }, { status: 503 });
     }
 
-    // Verify order belongs to this user
     const order = await rz.orders.fetch(orderId);
     const noteUser =
       typeof order.notes?.userId === "string" ? order.notes.userId : "";
@@ -73,27 +72,24 @@ export async function POST(req: Request) {
       );
     }
 
-    // Determine plan and subscription dates
     const plan =
       typeof order.notes?.plan === "string" ? order.notes.plan : "yearly";
+
+    // Stack on existing access: start from the later of now and current premiumUntil.
     const now = new Date();
-    const subscriptionEnd = new Date(now);
+    const current = await getPremiumStatus(session.user.id);
+    const base = current.until && current.until > now ? current.until : now;
+    const newEnd = new Date(base);
     if (plan === "yearly") {
-      subscriptionEnd.setFullYear(subscriptionEnd.getFullYear() + 1);
+      newEnd.setFullYear(newEnd.getFullYear() + 1);
     } else {
-      subscriptionEnd.setMonth(subscriptionEnd.getMonth() + 1);
+      newEnd.setMonth(newEnd.getMonth() + 1);
     }
 
-    // Update user and subscription record atomically
     await prisma.$transaction([
       prisma.user.update({
         where: { id: session.user.id },
-        data: {
-          isPremium: true,
-          plan,
-          subscriptionStart: now,
-          subscriptionEnd,
-        },
+        data: { premiumUntil: newEnd, plan },
       }),
       prisma.subscription.update({
         where: { razorpayOrderId: orderId },

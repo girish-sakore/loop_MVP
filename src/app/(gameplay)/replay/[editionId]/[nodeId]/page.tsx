@@ -19,7 +19,7 @@ export default async function ReplayNodePage({ params, searchParams }: PageProps
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
   const userId = session.user.id;
-  if (!hasPremium(session.user)) redirect("/pricing");
+  if (!hasPremium(userId)) redirect("/pricing");
 
   const edition = await getEditionById(editionId);
   if (!edition) notFound();

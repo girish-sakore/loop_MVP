@@ -181,6 +181,9 @@
 │   │   │   ├── preview-buttons.tsx
 │   │   │   ├── ui.tsx
 │   │   │   └── upload-form.tsx
+│   │   ├── analytics
+│   │   │   ├── analytics.tsx
+│   │   │   └── consent-banner.tsx
 │   │   ├── edition-intro
 │   │   │   ├── category-key.ts
 │   │   │   ├── edition-completed.tsx
@@ -404,6 +407,8 @@
 │   │   └── use-razorpay-checkout.ts
 │   ├── lib
 │   │   ├── admin-page.ts
+│   │   ├── analytics-events.ts
+│   │   ├── analytics.ts
 │   │   ├── assets.ts
 │   │   ├── auth-client.ts
 │   │   ├── auth-session.ts
@@ -456,4 +461,4 @@
 ├── tsconfig.tsbuildinfo
 └── typescript
 
-145 directories, 312 files
+146 directories, 316 files

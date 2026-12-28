@@ -244,7 +244,7 @@ export async function POST(req: Request) {
 
   // Replays and past editions are premium. Today's normal play is open to everyone.
   const isFeatured = featured?.id === editionId;
-  if ((replay || !isFeatured) && !hasPremium(session.user)) {
+  if ((replay || !isFeatured) && !hasPremium(session.user.id)) {
     return NextResponse.json({ error: "premium required" }, { status: 403 });
   }
 

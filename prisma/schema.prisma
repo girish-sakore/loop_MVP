@@ -21,6 +21,7 @@ model User {
   plan              String?       // "monthly" | "yearly"
   subscriptionStart DateTime?
   subscriptionEnd   DateTime?
+  premiumUntil      DateTime?
 
   sessions      Session[]
   accounts      Account[]

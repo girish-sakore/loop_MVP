@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { bricolage, inter } from "@/lib/marketing-fonts";
-import { Header, Footer } from "@/components/landing/sections";
+import { Footer } from "@/components/landing/sections";
 import { getAuthSession } from "@/lib/auth-session";
+import { getPremiumStatus } from "@/lib/premium";
 import { PricingBenefits } from "@/components/pricing/pricing-benefits";
 import { PricingCheckout } from "@/components/pricing/pricing-checkout";
 import { PricingManage } from "@/components/pricing/pricing-manage";
-import Navbar from "@/components/layout/navbar-server";
 import {
   PricingExtras,
   SignInToSubscribe,
@@ -19,19 +19,9 @@ export const metadata: Metadata = {
 
 export default async function PricingPage() {
   const session = await getAuthSession();
-  const user = session?.user as
-    | {
-      email?: string;
-      name?: string | null;
-      isPremium?: boolean;
-      plan?: string;
-      subscriptionEnd?: string | null;
-    }
-    | undefined;
+  const user = session?.user;
 
-  const isPremium = user?.isPremium ?? false;
-  const plan = user?.plan ?? "yearly";
-  const subscriptionEnd = user?.subscriptionEnd ?? null;
+  const status = user ? await getPremiumStatus(user.id) : null;
 
   return (
     <main className={`landing ${bricolage.variable} ${inter.variable}`}>
@@ -46,10 +36,10 @@ export default async function PricingPage() {
 
         <PricingBenefits />
 
-        {isPremium ? (
+        {status?.active ? (
           <PricingManage
-            plan={plan}
-            subscriptionEnd={subscriptionEnd ? new Date(subscriptionEnd) : null}
+            plan={status.plan ?? "yearly"}
+            subscriptionEnd={status.until}
           />
         ) : user?.email ? (
           <PricingCheckout

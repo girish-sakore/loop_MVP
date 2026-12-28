@@ -41,24 +41,6 @@ export const auth = betterAuth({
 
   // Expose extra user fields on the session object
   user: {
-    additionalFields: {
-      isPremium: {
-        type: "boolean",
-        required: false,
-        defaultValue: false,
-        input: false, // not user-settable
-      },
-      plan: {
-        type: "string",
-        required: false,
-        input: false,
-      },
-      subscriptionEnd: {
-        type: "string", // ISO date string
-        required: false,
-        input: false,
-      },
-    },
   },
 
   // PERFORMANCE BOOST: 
