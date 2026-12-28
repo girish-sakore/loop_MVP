@@ -1,20 +1,23 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth-session";
-import { getPremiumStatus } from "@/lib/premium";
+import { getBillingState } from "@/lib/billing";
 
 export async function GET() {
   try {
     const session = await getAuthSession();
-    if (!session?.user?.id) {
+    const userId = session?.user?.id;
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const status = await getPremiumStatus(session.user.id);
-
+    const state = await getBillingState(userId);
     return NextResponse.json({
-      isPremium: status.active,
-      plan: status.plan,
-      premiumUntil: status.until,
+      kind: state.kind,
+      isPremium: state.isPremium,
+      plan: state.plan,
+      premiumUntil: state.premiumUntil,
+      trialEnd: state.trialEnd,
+      cancelAtCycleEnd: state.cancelAtCycleEnd,
     });
   } catch (error) {
     console.error("[payment/status]", error);

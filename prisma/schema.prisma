@@ -35,21 +35,39 @@ model User {
 }
 
 model Subscription {
-  id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  razorpayOrderId   String   @unique
-  razorpayPaymentId String?
-  status            String   // "created" | "paid" | "failed"
-  plan              String   // "monthly" | "yearly"
-  amountPaise       Int
-  currency          String   @default("INR")
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                     String    @id @default(cuid())
+  userId                 String
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  // Razorpay Subscriptions
+  razorpaySubscriptionId String?   @unique
+  razorpayPlanId         String?
+  trialEnd               DateTime?
+  currentEnd             DateTime?
+  cancelAtCycleEnd       Boolean   @default(false)
+
+  // Legacy one-off orders (kept as history)
+  razorpayOrderId        String?   @unique
+  razorpayPaymentId      String?   // latest payment seen for this row
+
+  status                 String    // Razorpay subscription status, or legacy "created" | "paid" | "failed"
+  plan                   String    // "monthly" | "yearly"
+  amountPaise            Int
+  currency               String    @default("INR")
+
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([userId, status])
   @@map("subscription")
+}
+
+model WebhookEvent {
+  id         String   @id          // X-Razorpay-Event-Id, used for idempotency
+  event      String
+  receivedAt DateTime @default(now())
+
+  @@map("webhook_event")
 }
 
 // Session, Account, Verification

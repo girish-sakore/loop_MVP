@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { bricolage, inter } from "@/lib/marketing-fonts";
 import { Footer } from "@/components/landing/sections";
 import { getAuthSession } from "@/lib/auth-session";
-import { getPremiumStatus } from "@/lib/premium";
+import { getBillingState, type BillingState } from "@/lib/billing";
 import { PricingBenefits } from "@/components/pricing/pricing-benefits";
 import { PricingCheckout } from "@/components/pricing/pricing-checkout";
 import { PricingManage } from "@/components/pricing/pricing-manage";
@@ -10,6 +10,11 @@ import {
   PricingExtras,
   SignInToSubscribe,
 } from "@/components/pricing/pricing-extras";
+import {
+  formatDate,
+  isManagingKind,
+  type ManagingKind,
+} from "@/lib/plan-display";
 
 export const metadata: Metadata = {
   title: "Pricing | Loop",
@@ -17,11 +22,20 @@ export const metadata: Metadata = {
     "Play every game and every past edition with Loop Premium. Free to start, cancel anytime.",
 };
 
+function noticeFor(b: BillingState): string | null {
+  if (b.kind === "halted") {
+    return "Your last payment didn't go through. Subscribe again to keep playing after your current access ends.";
+  }
+  if (b.kind === "legacy" && b.premiumUntil) {
+    return `Your current access runs until ${formatDate(b.premiumUntil)}. Subscribe to renew automatically.`;
+  }
+  return null;
+}
+
 export default async function PricingPage() {
   const session = await getAuthSession();
   const user = session?.user;
-
-  const status = user ? await getPremiumStatus(user.id) : null;
+  const billing = user ? await getBillingState(user.id) : null;
 
   return (
     <main className={`landing ${bricolage.variable} ${inter.variable}`}>
@@ -36,15 +50,19 @@ export default async function PricingPage() {
 
         <PricingBenefits />
 
-        {status?.active ? (
+        {billing && isManagingKind(billing.kind) ? (
           <PricingManage
-            plan={status.plan ?? "yearly"}
-            subscriptionEnd={status.until}
+            kind={billing.kind as ManagingKind}
+            plan={billing.plan}
+            premiumUntil={billing.premiumUntil}
+            trialEnd={billing.trialEnd}
           />
         ) : user?.email ? (
           <PricingCheckout
             userEmail={user.email}
             userName={user.name ?? undefined}
+            trialEligible={billing?.trialEligible ?? false}
+            notice={billing ? noticeFor(billing) : null}
           />
         ) : (
           <SignInToSubscribe />
