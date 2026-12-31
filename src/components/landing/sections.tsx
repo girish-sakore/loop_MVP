@@ -1,8 +1,8 @@
-import { assetUrl } from "@/lib/assets";
 import {
   PLAY_HREF, HERO, VIDEO, GAMES_HEAD, GAMES, GAMES_NOTE,
   WHY, VALUES, PLAY_BAND, FOOTER,
 } from "@/features/landing/landing-content";
+import { LandingVideo } from "@/components/landing/landing-video";
 import Link from "next/link";
 
 export function Header() {
@@ -43,16 +43,7 @@ export function VideoSection() {
   return (
     <section className="l-wrap l-section" aria-label="How Loop works">
       <div className="l-label">
-        <video
-          className="l-video"
-          controls
-          playsInline
-          preload="none"
-          poster={assetUrl(VIDEO.poster)}
-          aria-label="Video showing all eight Loop games"
-        >
-          <source src={assetUrl(VIDEO.src)} type="video/mp4" />
-        </video>
+        <LandingVideo />
       </div>
       <p className="l-caption">{VIDEO.caption}</p>
     </section>
