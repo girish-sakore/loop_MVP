@@ -47,6 +47,10 @@
 │   │   │   └── migration.sql
 │   │   ├── 20261118170636_game_input_mode
 │   │   │   └── migration.sql
+│   │   ├── 20261228104842_add_premium_until
+│   │   │   └── migration.sql
+│   │   ├── 20261228113244_razorpay_subscriptions
+│   │   │   └── migration.sql
 │   │   └── migration_lock.toml
 │   └── schema.prisma
 ├── prisma.config.ts
@@ -148,11 +152,15 @@
 │   │   │   │   └── [...better-auth]
 │   │   │   │       └── route.ts
 │   │   │   ├── payment
-│   │   │   │   ├── order
+│   │   │   │   ├── cancel
 │   │   │   │   │   └── route.ts
 │   │   │   │   ├── status
 │   │   │   │   │   └── route.ts
-│   │   │   │   └── verify
+│   │   │   │   ├── subscribe
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── verify
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── webhook
 │   │   │   │       └── route.ts
 │   │   │   └── progress
 │   │   │       ├── [editionId]
@@ -290,6 +298,7 @@
 │   │   │   │   ├── use-progress-sync.ts
 │   │   │   │   └── useInteractionProgress.ts
 │   │   │   ├── renderer
+│   │   │   │   ├── interaction-loaders.ts
 │   │   │   │   └── interaction-renderer.tsx
 │   │   │   ├── scoring
 │   │   │   │   └── index.ts
@@ -413,6 +422,7 @@
 │   │   ├── auth-client.ts
 │   │   ├── auth-session.ts
 │   │   ├── auth.ts
+│   │   ├── billing.ts
 │   │   ├── contact.ts
 │   │   ├── date-ist.ts
 │   │   ├── db.ts
@@ -429,6 +439,7 @@
 │   │   │   └── type-style.ts
 │   │   ├── navigation-loading.ts
 │   │   ├── nodemailer.ts
+│   │   ├── plan-display.ts
 │   │   ├── premium.ts
 │   │   ├── r2.ts
 │   │   ├── razorpay-server.ts
@@ -461,4 +472,4 @@
 ├── tsconfig.tsbuildinfo
 └── typescript
 
-146 directories, 316 files
+150 directories, 323 files

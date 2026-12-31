@@ -9,6 +9,7 @@ import ProfileView, {
   type ProfileIdentity,
 } from "@/components/profile/profile-view";
 import { getStreak } from "@/features/streak/get-streak";
+import { hasBlockingSubscription } from "@/lib/promo";
 
 export default async function ProfilePage() {
   const session = await getAuthSession();
@@ -16,7 +17,7 @@ export default async function ProfilePage() {
 
   const userId = session.user.id;
 
-  const [premium, streak, summaries, doneRows] = await Promise.all([
+  const [premium, streak, summaries, doneRows, promoBlocked] = await Promise.all([
     getPremiumStatus(userId),
     getStreak(userId),
     getEditionSummaries(),
@@ -25,6 +26,7 @@ export default async function ProfilePage() {
       where: { userId, status: "completed" },
       _count: { _all: true },
     }),
+    hasBlockingSubscription(userId),
   ]);
 
   const identity: ProfileIdentity = {
@@ -48,6 +50,7 @@ export default async function ProfilePage() {
           identity={identity}
           streak={streak}
           editionsCompleted={editionsCompleted}
+          promoBlocked={promoBlocked}
         />
       </main>
       <BottomNav />

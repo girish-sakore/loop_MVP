@@ -7,6 +7,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import type { StreakData } from "@/features/streak/types";
 import ThemePicker from "../matchbox/theme-picker";
+import PromoSheet from "@/components/profile/promo-sheet";
 
 export interface ProfileIdentity {
   name: string;
@@ -22,15 +23,18 @@ interface ProfileViewProps {
   identity: ProfileIdentity;
   streak: StreakData;
   editionsCompleted: number;
+  promoBlocked: boolean;
 }
 
 export default function ProfileView({
   identity,
   streak,
   editionsCompleted,
+  promoBlocked,
 }: ProfileViewProps) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [promoOpen, setPromoOpen] = useState(false);
 
   const initials = (identity.name || "L")
     .trim()
@@ -55,6 +59,7 @@ export default function ProfileView({
     });
     setSigningOut(false);
   };
+
   return (
     <>
       <header className="profile-heading"><h1>Profile</h1></header>
@@ -96,7 +101,6 @@ export default function ProfileView({
         </>
       )}
 
-
       <section className="profile-stats" aria-label="Your stats">
         <div><b>{streak.current}</b><span>Day streak</span></div>
         <div><b>{streak.best}</b><span>Best streak</span></div>
@@ -105,20 +109,52 @@ export default function ProfileView({
 
       <div className="profile-section-title">Next milestone</div>
       <section className="profile-milestone">
-        <div><b>{streak.goal}-day badge</b><strong>{streak.current} / {streak.goal}</strong></div>
-        <div className="profile-milestone-progress" role="progressbar" aria-label="Progress to next badge" aria-valuemin={0} aria-valuemax={streak.goal} aria-valuenow={Math.min(streak.current, streak.goal)}><i style={{ width: `${progress}%` }} /></div>
-        <p>{remaining === 0 ? "Milestone reached — keep your streak going." : `${remaining} days to go. Finish each edition to keep your streak.`}</p>
+        <div>
+          <b>{streak.goal}-day badge</b>
+          <strong>{streak.current} / {streak.goal}</strong>
+        </div>
+        <div
+          className="profile-milestone-progress"
+          role="progressbar"
+          aria-label="Progress to next badge"
+          aria-valuemin={0}
+          aria-valuemax={streak.goal}
+          aria-valuenow={Math.min(streak.current, streak.goal)}
+        >
+          <i style={{ width: `${progress}%` }} />
+        </div>
+        <p>
+          {remaining === 0
+            ? "Milestone reached — keep your streak going."
+            : `${remaining} days to go. Finish each edition to keep your streak.`}
+        </p>
       </section>
 
       <div className="profile-section-title">Account</div>
       <section className="profile-account">
         <div><b>Plan</b><span>{identity.isPremium ? "Premium" : "Free"}</span></div>
         <div><b>Editions completed</b><span>{editionsCompleted}</span></div>
+        <button
+          type="button"
+          className="profile-account-row"
+          onClick={() => setPromoOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <b>Promo code</b>
+          <span>Redeem &rsaquo;</span>
+        </button>
       </section>
 
       <button className="profile-logout" onClick={handleLogout} disabled={signingOut}>
         {signingOut ? "Logging out…" : "Log out"}
       </button>
+
+      {promoOpen && (
+        <PromoSheet
+          blocked={promoBlocked}
+          onClose={() => setPromoOpen(false)}
+        />
+      )}
     </>
   );
 }

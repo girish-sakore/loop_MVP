@@ -9,6 +9,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <b style={{ fontSize: 20 }}>LOOP Admin</b>
           <Link href="/admin">Library</Link>
           <Link href="/admin/editions">Editions</Link>
+          <Link href="/admin/promo">Promo codes</Link>
         </nav>
         {children}
       </div>

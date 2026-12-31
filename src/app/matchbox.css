@@ -3774,3 +3774,150 @@ a.go.bg-white {
     animation: none;
   }
 }
+
+/* ---- Profile: promo row ---- */
+.profile-account > button.profile-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 15px;
+  border: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--mb-ink) 45%, var(--mb-dcream));
+  background: none;
+  color: var(--mb-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-account > button.profile-account-row b {
+  color: var(--mb-ink);
+  font: 800 15px/1.2 var(--font-dm), system-ui, sans-serif;
+}
+
+.profile-account > button.profile-account-row span {
+  color: color-mix(in srgb, var(--mb-ink) 72%, var(--mb-dcream));
+  font: 700 14px var(--font-dm), system-ui, sans-serif;
+}
+
+.profile-account > button.profile-account-row:active {
+  background: color-mix(in srgb, var(--mb-ink) 6%, transparent);
+}
+
+/* ---- Promo sheet (uses .library-popup-scrim / .library-popup-sheet / .library-popup-close) ---- */
+.promo-sheet {
+  padding-top: 26px;
+}
+
+.promo-kicker {
+  margin: 0;
+  color: #4a4560;
+  font: 800 12px/1 var(--font-dm), system-ui, sans-serif;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.promo-title {
+  margin: 8px 0 0;
+  color: #1e1b2e;
+  font: 400 34px/0.95 var(--font-anton), Anton, Impact, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.promo-body {
+  margin: 10px 0 0;
+  color: #4a4560;
+  font: 500 15px/1.45 var(--font-dm), system-ui, sans-serif;
+}
+
+.promo-days {
+  margin: 14px 0 0;
+  color: #c83727;
+  font: 400 56px/0.9 var(--font-anton), Anton, Impact, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.promo-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.promo-label {
+  color: #4a4560;
+  font: 800 12px/1 var(--font-dm), system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.promo-input {
+  width: 100%;
+  height: 54px;
+  padding: 0 14px;
+  border: 2px solid #1e1b2e;
+  border-radius: 7px;
+  background: #fbf3e0;
+  color: #1e1b2e;
+  font: 700 18px var(--font-dm), system-ui, sans-serif; /* 16px+ stops iOS zoom */
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 #1e1b2e;
+}
+
+.promo-input::placeholder {
+  color: color-mix(in srgb, #1e1b2e 35%, transparent);
+  letter-spacing: 0.08em;
+}
+
+.promo-input.is-error {
+  border-color: #c13a22;
+  box-shadow: 0 3px 0 #c13a22;
+}
+
+.promo-error {
+  margin: 0;
+  color: #c13a22;
+  font: 700 14px/1.35 var(--font-dm), system-ui, sans-serif;
+}
+
+.promo-cta {
+  width: 100%;
+  height: 54px;
+  margin-top: 18px;
+  border: 3px solid #1e1b2e;
+  border-radius: 7px;
+  background: #e8a92b;
+  color: #1e1b2e;
+  font-family: var(--font-anton), Anton, Impact, sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.13em;
+  box-shadow: 4px 5px 0 #1e1b2e;
+  cursor: pointer;
+}
+
+.promo-form .promo-cta {
+  margin-top: 6px;
+}
+
+.promo-cta:active {
+  transform: translateY(3px);
+  box-shadow: 4px 2px 0 #1e1b2e;
+}
+
+.promo-cta:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+  box-shadow: 4px 5px 0 #1e1b2e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-cta:active {
+    transform: none;
+  }
+}

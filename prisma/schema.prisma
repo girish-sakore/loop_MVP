@@ -31,7 +31,53 @@ model User {
   streak         UserStreak?
   streakDays     UserStreakDay[]
 
+  promoGrants   PremiumGrant[]
+  promoAttempts PromoAttempt[]
+
   @@map("user")
+}
+
+model PromoCode {
+  id             String         @id @default(cuid())
+  code           String         @unique          // uppercase, no separators, 12 chars
+  grantDays      Int
+  maxRedemptions Int?                            // null = unlimited
+  redeemedCount  Int            @default(0)
+  expiresAt      DateTime?
+  isActive       Boolean        @default(true)
+  note           String?
+  createdAt      DateTime       @default(now())
+  grants         PremiumGrant[]
+
+  @@map("promo_code")
+}
+
+model PremiumGrant {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source      String     // "promo" | "admin" | "trial"
+  days        Int        // negative for revocations
+  promoCodeId String?
+  promoCode   PromoCode? @relation(fields: [promoCodeId], references: [id])
+  note        String?
+  createdAt   DateTime   @default(now())
+
+  // One redemption per user per code. NULL promoCodeId rows (admin grants) are unaffected.
+  @@unique([userId, promoCodeId])
+  @@index([userId])
+  @@map("premium_grant")
+}
+
+model PromoAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  succeeded Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("promo_attempt")
 }
 
 model Subscription {
