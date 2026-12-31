@@ -376,9 +376,7 @@ function ChoiceHint({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex min-w-0 cursor-pointer touch-manipulation items-center text-left transition active:translate-y-0.5 active:shadow-[0_1px_0_#2B2A25] disabled:cursor-not-allowed disabled:opacity-50 gap-2 rounded-full border-[3px] border-[#2B2A25] px-3 py-3 text-[14px] font-extrabold text-[#2B2A25] shadow-[0_3px_0_#2B2A25] ${
-        isLeft ? "bg-[#FFFDF7]" : "bg-[#85CB57]"
-      }`}
+      className={`flex min-w-0 cursor-pointer touch-manipulation items-center text-left transition active:translate-y-0.5 active:shadow-[0_1px_0_#2B2A25] disabled:cursor-not-allowed disabled:opacity-50 gap-2 rounded-full border-[3px] border-[#2B2A25] px-3 py-3 text-[14px] font-extrabold text-[#2B2A25] shadow-[0_3px_0_#2B2A25] bg-[#FFFDF7]`}
     >
       {isLeft ? (
         <span className="material-symbols-outlined text-[18px]">
