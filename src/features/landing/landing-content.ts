@@ -10,7 +10,7 @@ export const HERO = {
 };
 
 export const VIDEO = {
-  src: "landing/loop-games-demo.mp4", // R2 key, uploaded to the bucket
+  src: "/videos/loop-intro-v2.mp4", // Local test video in public/videos
   poster: "landing/loop-games-poster.webp",
   caption:
     "Loop turns facts into games, so you discover the answer instead of just reading it.",
