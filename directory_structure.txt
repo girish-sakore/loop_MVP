@@ -51,6 +51,8 @@
 │   │   │   └── migration.sql
 │   │   ├── 20261228113244_razorpay_subscriptions
 │   │   │   └── migration.sql
+│   │   ├── 20261231174625_promo_codes
+│   │   │   └── migration.sql
 │   │   └── migration_lock.toml
 │   └── schema.prisma
 ├── prisma.config.ts
@@ -119,7 +121,9 @@
 │   │   │   │   │   └── [id]
 │   │   │   │   │       └── page.tsx
 │   │   │   │   ├── layout.tsx
-│   │   │   │   └── page.tsx
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── promo
+│   │   │   │       └── page.tsx
 │   │   │   ├── admin-preview
 │   │   │   │   └── [gameId]
 │   │   │   │       ├── page.tsx
@@ -145,6 +149,10 @@
 │   │   │   │   │   └── route.ts
 │   │   │   │   ├── import
 │   │   │   │   │   └── route.ts
+│   │   │   │   ├── promo-codes
+│   │   │   │   │   ├── [id]
+│   │   │   │   │   │   └── route.ts
+│   │   │   │   │   └── route.ts
 │   │   │   │   └── uploads
 │   │   │   │       └── sign
 │   │   │   │           └── route.ts
@@ -162,14 +170,17 @@
 │   │   │   │   │   └── route.ts
 │   │   │   │   └── webhook
 │   │   │   │       └── route.ts
-│   │   │   └── progress
-│   │   │       ├── [editionId]
-│   │   │       │   └── route.ts
-│   │   │       ├── complete
-│   │   │       │   └── route.ts
-│   │   │       ├── start
-│   │   │       │   └── route.ts
-│   │   │       └── sync
+│   │   │   ├── progress
+│   │   │   │   ├── [editionId]
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── complete
+│   │   │   │   │   └── route.ts
+│   │   │   │   ├── start
+│   │   │   │   │   └── route.ts
+│   │   │   │   └── sync
+│   │   │   │       └── route.ts
+│   │   │   └── promo
+│   │   │       └── redeem
 │   │   │           └── route.ts
 │   │   ├── globals.css
 │   │   ├── layout.tsx
@@ -187,6 +198,7 @@
 │   │   │   ├── game-editor.tsx
 │   │   │   ├── image-pipeline.ts
 │   │   │   ├── preview-buttons.tsx
+│   │   │   ├── promo-admin.tsx
 │   │   │   ├── ui.tsx
 │   │   │   └── upload-form.tsx
 │   │   ├── analytics
@@ -254,6 +266,7 @@
 │   │   ├── profile
 │   │   │   ├── logout-button.tsx
 │   │   │   ├── profile-view.tsx
+│   │   │   ├── promo-sheet.tsx
 │   │   │   └── user-menu.tsx
 │   │   ├── summary
 │   │   │   ├── blog-reveal.tsx
@@ -441,6 +454,8 @@
 │   │   ├── nodemailer.ts
 │   │   ├── plan-display.ts
 │   │   ├── premium.ts
+│   │   ├── promo-code.ts
+│   │   ├── promo.ts
 │   │   ├── r2.ts
 │   │   ├── razorpay-server.ts
 │   │   └── require-creator.ts
@@ -472,4 +487,4 @@
 ├── tsconfig.tsbuildinfo
 └── typescript
 
-150 directories, 323 files
+156 directories, 332 files
