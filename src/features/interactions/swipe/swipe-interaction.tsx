@@ -44,6 +44,9 @@ export function SwipeInteractionPlaceholder({
   const leftOpacity = useTransform(x, [-140, -30], [1, 0]);
   const rightOpacity = useTransform(x, [30, 140], [0, 1]);
 
+  const statement = stage.statement?.trim();
+  const showStatement = !!statement && statement !== stage.card.title.trim();
+
   useEffect(() => {
     answered.current = false;
 
@@ -108,8 +111,9 @@ export function SwipeInteractionPlaceholder({
         </h1>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 flex-col justify-center py-3">
-        <div className="relative flex min-w-0 justify-center px-3">
+      {/* Scrolls only if the card is taller than the space available */}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-3">
+        <div className="relative my-auto flex w-full min-w-0 shrink-0 justify-center px-3 pb-2">
           <motion.div
             className="pointer-events-none absolute left-0 top-8 z-20 rounded-full border-[3px] border-[#2B2A25] bg-[#FFFDF7] px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-[#2B2A25] shadow-[0_3px_0_#2B2A25]"
             style={{ opacity: leftOpacity, rotate: -8 }}
@@ -139,7 +143,7 @@ export function SwipeInteractionPlaceholder({
                 resetCard();
               }
             }}
-            className="relative grid h-[min(58dvh,430px)] min-h-[350px] w-full max-w-[330px] cursor-grab select-none grid-rows-[70%_minmax(0,1fr)] overflow-hidden rounded-[22px] border-[3px] border-[#2B2A25] bg-[#FFFDF7] text-left shadow-[0_8px_0_rgba(43,42,37,0.18)] active:cursor-grabbing"
+            className="relative flex min-h-[min(52dvh,430px)] w-full max-w-[330px] cursor-grab select-none flex-col overflow-hidden rounded-[22px] border-[3px] border-[#2B2A25] bg-[#FFFDF7] text-left shadow-[0_8px_0_rgba(43,42,37,0.18)] active:cursor-grabbing"
             initial={{ scale: 0.96, opacity: 0, y: 16 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             transition={{
@@ -149,26 +153,34 @@ export function SwipeInteractionPlaceholder({
             }}
             style={{ x, rotate, touchAction: "pan-y" }}
           >
-            <SwipeCardMedia
-              image={stage.card.image}
-              title={stage.card.title}
-              className="h-full border-b-[3px] border-[#2B2A25]"
-            />
+            {/* Image takes the leftover height, never less than 150px */}
+            <div className="relative min-h-[150px] flex-1 border-b-[3px] border-[#2B2A25]">
+              <SwipeCardMedia
+                image={stage.card.image}
+                title={stage.card.title}
+                className="absolute inset-0 h-full"
+              />
+            </div>
 
-            <div className="flex min-h-0 flex-col justify-center bg-[#FFFDF7] px-6 py-4 text-center text-[#2B2A25]">
+            {/* Text is at least 30% of the base card, and grows with content */}
+            <div className="flex min-h-[min(15.6dvh,129px)] shrink-0 flex-col items-center justify-center bg-[#FFFDF7] px-5 py-4 text-center">
               {stage.card.subtitle ? (
-                <span className="mx-auto mb-3 max-w-full rounded-full border-2 border-[#2B2A25] bg-[#53BCD1] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider leading-none">
+                <span className="mb-2 max-w-full rounded-full border-2 border-[#2B2A25] bg-[#53BCD1] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider leading-none">
                   {stage.card.subtitle}
                 </span>
               ) : null}
 
-              <h2 className="font-display text-[24px] leading-tight">
+              <h2
+                className={`font-display leading-tight ${
+                  stage.card.title.length > 70 ? "text-[20px]" : "text-[24px]"
+                }`}
+              >
                 {stage.card.title}
               </h2>
 
-              {stage.statement ? (
-                <p className="mt-3 text-[16px] font-semibold leading-snug text-[#5C5849]">
-                  {stage.statement}
+              {showStatement ? (
+                <p className="mt-2 text-[15px] font-semibold leading-snug text-[#5C5849]">
+                  {statement}
                 </p>
               ) : null}
             </div>
@@ -178,8 +190,18 @@ export function SwipeInteractionPlaceholder({
 
       <div className="flex shrink-0 items-stretch gap-3 border-t-[3px] border-[#2B2A25] pt-4">
         <div className="grid flex-1 grid-cols-2 gap-3">
-          <ChoiceHint direction="left" label={stage.left.label} />
-          <ChoiceHint direction="right" label={stage.right.label} />
+          <ChoiceHint
+            direction="left"
+            label={stage.left.label}
+            onClick={() => finish("left")}
+            disabled={disabled}
+          />
+          <ChoiceHint
+            direction="right"
+            label={stage.right.label}
+            onClick={() => finish("right")}
+            disabled={disabled}
+          />
         </div>
         <HintButton group={hintGroup} onOpen={openHint} disabled={disabled} />
       </div>
@@ -252,7 +274,7 @@ function SwipeIntro({
               className="h-full border-b-[3px] border-[#2B2A25]"
             />
             <div className="flex min-h-0 flex-col justify-center bg-[#FFFDF7] px-4 py-2 text-center text-[#2B2A25]">
-              <span className="font-display text-[17px] leading-tight">
+              <span className="font-display line-clamp-3 text-[17px] leading-tight">
                 {stage.card.title}
               </span>
               <span className="mt-1 text-[12px] font-semibold leading-tight text-[#5C5849]">
@@ -339,17 +361,22 @@ function SwipeCardMedia({
 function ChoiceHint({
   direction,
   label,
+  onClick,
+  disabled,
 }: {
   direction: Direction;
   label: string;
+  onClick: () => void;
+  disabled?: boolean;
 }) {
   const isLeft = direction === "left";
 
   return (
-    <div
-      className={`flex min-w-0 items-center gap-2 rounded-full border-[3px] border-[#2B2A25] px-3 py-3 text-[14px] font-extrabold text-[#2B2A25] shadow-[0_3px_0_#2B2A25] ${
-        isLeft ? "bg-[#FFFDF7]" : "bg-[#85CB57]"
-      }`}
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex min-w-0 cursor-pointer touch-manipulation items-center text-left transition active:translate-y-0.5 active:shadow-[0_1px_0_#2B2A25] disabled:cursor-not-allowed disabled:opacity-50 gap-2 rounded-full border-[3px] border-[#2B2A25] px-3 py-3 text-[14px] font-extrabold text-[#2B2A25] shadow-[0_3px_0_#2B2A25] bg-[#FFFDF7]`}
     >
       {isLeft ? (
         <span className="material-symbols-outlined text-[18px]">
@@ -362,6 +389,6 @@ function ChoiceHint({
           keyboard_double_arrow_right
         </span>
       ) : null}
-    </div>
+    </button>
   );
 }
