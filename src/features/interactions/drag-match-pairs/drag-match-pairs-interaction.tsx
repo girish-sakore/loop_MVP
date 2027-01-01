@@ -141,7 +141,7 @@ function AnswerFace({
       className={`relative flex w-full select-none flex-col gap-1.5 overflow-hidden rounded-[12px] border-2 border-b-4 bg-[#fffdf7] p-1.5 ${fill ? "h-full" : ""} ${cardBorder(status)}`}
     >
       {answer.image ? (
-         
+
         <img src={answer.image} alt="" draggable={false} className="pointer-events-none h-[120px] w-full flex-none rounded-lg object-cover" />
       ) : answer.emoji || answer.background ? (
         <div
@@ -259,9 +259,9 @@ function AnswerSlot({
 
       {zoomed && zoomSrc
         ? createPortal(
-            <ImageViewer src={zoomSrc} alt={answerLabel(pair)} onClose={() => setZoomed(false)} />,
-            document.body,
-          )
+          <ImageViewer src={zoomSrc} alt={answerLabel(pair)} onClose={() => setZoomed(false)} />,
+          document.body,
+        )
         : null}
     </>
   );
@@ -602,12 +602,13 @@ export function DragMatchPairsInteraction({ stage, onAnswer, disabled = false, s
         </div>
 
         <div className="shrink-0 pt-2">
-          <p
-            className={`mx-auto mb-1.5 flex min-h-7 w-fit max-w-full items-center justify-center rounded-full border-2 px-3 text-center text-[12px] font-extrabold ${noticeTone}`}
-            aria-live="polite"
-          >
-            {notice?.text ?? ""}
-          </p>
+          <div className="mb-1.5 flex min-h-7 justify-center" aria-live="polite">
+            {notice ? (
+              <p className={`flex max-w-full items-center rounded-full border-2 px-3 text-center text-[12px] font-extrabold ${noticeTone}`}>
+                {notice.text}
+              </p>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={check}
