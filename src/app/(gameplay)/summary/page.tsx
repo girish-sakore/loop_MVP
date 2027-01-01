@@ -24,7 +24,7 @@ export default async function SummaryPage({ searchParams }: PageProps) {
   const edition = requested ?? featured;
   if (!edition) redirect("/map");
 
-  if (edition.id !== featured?.id && !hasPremium(session.user)) redirect("/pricing");
+  if (edition.id !== featured?.id && !hasPremium(session.user.id)) redirect("/pricing");
 
   const { totals, totalStages, items } = await getEditionSummaryData(userId, edition);
 

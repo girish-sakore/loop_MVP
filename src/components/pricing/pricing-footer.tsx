@@ -1,41 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useRazorpayCheckout } from "@/hooks/use-razorpay-checkout";
+import {
+  useRazorpayCheckout,
+  type CheckoutState,
+} from "@/hooks/use-razorpay-checkout";
+import { PRICE, TRIAL_DAYS, type PlanKey } from "@/lib/plan-display";
 
 interface PricingFooterProps {
-  plan: "monthly" | "yearly";
+  plan: PlanKey;
   userEmail?: string;
   userName?: string;
+  trialEligible: boolean;
 }
 
-const PRICE = {
-  monthly: { amount: "₹99", period: "month", renews: "monthly" },
-  yearly: { amount: "₹699", period: "year", renews: "yearly" },
-} as const;
+const LABEL: Record<CheckoutState, string> = {
+  idle: `Start ${TRIAL_DAYS}-day free trial`,
+  creating: "Preparing…",
+  waiting_payment: "Set up payment…",
+  verifying: "Confirming…",
+  delayed: "Processing…",
+  success: "You're in",
+  error: "Try again",
+};
 
-export function PricingFooter({ plan, userEmail, userName }: PricingFooterProps) {
+export function PricingFooter({ plan, userEmail, userName, trialEligible }: PricingFooterProps) {
   const { startCheckout, state, error } = useRazorpayCheckout({
     plan,
     userEmail,
     userName,
-    onSuccess: () => {
-      // router.refresh() already called inside hook
-    },
   });
 
-  const busy = state === "creating_order" || state === "verifying";
-  const success = state === "success";
   const price = PRICE[plan];
-
-  const buttonLabel = {
-    idle: `Start Premium · ${price.amount} / ${price.period}`,
-    creating_order: "Preparing…",
-    waiting_payment: "Complete payment…",
-    verifying: "Confirming…",
-    success: "You're in",
-    error: "Try again",
-  }[state];
+  const busy =
+    state === "creating" || state === "waiting_payment" || state === "verifying";
+  const locked = busy || state === "success" || state === "delayed";
 
   return (
     <section className="p-checkout">
@@ -43,17 +42,23 @@ export function PricingFooter({ plan, userEmail, userName }: PricingFooterProps)
         <span>
           <b>Loop Premium · {price.amount} / {price.period}</b>
           <br />
-          Renews {price.renews}. Cancel anytime.
+          {trialEligible
+            ? `Free for ${TRIAL_DAYS} days, then ${price.amount} / ${price.period}. Auto-debit, cancel anytime.`
+            : `${price.amount} / ${price.period}, billed automatically. Cancel anytime.`}
         </span>
       </div>
 
-      {userEmail && (
-        <p className="p-foot">Signed in as {userEmail}</p>
-      )}
+      {userEmail && <p className="p-foot">Signed in as {userEmail}</p>}
 
-      {success && (
+      {state === "success" && (
         <div className="p-msg p-msg--ok" role="status">
           You&apos;re in. Every game and the full archive are unlocked.
+        </div>
+      )}
+
+      {state === "delayed" && (
+        <div className="p-msg" role="status">
+          Payment received. Your access will appear within a few minutes. Refresh the page if it doesn&apos;t.
         </div>
       )}
 
@@ -66,10 +71,10 @@ export function PricingFooter({ plan, userEmail, userName }: PricingFooterProps)
       <button
         type="button"
         onClick={startCheckout}
-        disabled={busy || success}
+        disabled={locked}
         className="l-btn l-btn--primary p-cta"
       >
-        {buttonLabel}
+        {LABEL[state]}
       </button>
 
       <p className="p-reassure">

@@ -1,39 +1,23 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth-session";
-import { prisma } from "@/lib/db";
+import { getBillingState } from "@/lib/billing";
 
 export async function GET() {
   try {
     const session = await getAuthSession();
-    if (!session?.user?.id) {
+    const userId = session?.user?.id;
+    if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: {
-        isPremium: true,
-        plan: true,
-        subscriptionStart: true,
-        subscriptionEnd: true,
-      },
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found." }, { status: 404 });
-    }
-
-    // Auto-expire if past subscriptionEnd
-    const isActive =
-      user.isPremium &&
-      (user.subscriptionEnd === null ||
-        new Date(user.subscriptionEnd) > new Date());
-
+    const state = await getBillingState(userId);
     return NextResponse.json({
-      isPremium: isActive,
-      plan: user.plan,
-      subscriptionStart: user.subscriptionStart,
-      subscriptionEnd: user.subscriptionEnd,
+      kind: state.kind,
+      isPremium: state.isPremium,
+      plan: state.plan,
+      premiumUntil: state.premiumUntil,
+      trialEnd: state.trialEnd,
+      cancelAtCycleEnd: state.cancelAtCycleEnd,
     });
   } catch (error) {
     console.error("[payment/status]", error);

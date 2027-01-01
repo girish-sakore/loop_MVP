@@ -12,7 +12,7 @@ export default async function LibraryPage() {
   const session = await getAuthSession();
   if (!session?.user) redirect("/login");
 
-  const premium = hasPremium(session.user);
+  const premium = await hasPremium(session.user.id);
   const [summaries, featured, completed] = await Promise.all([
     getEditionSummaries(),
     getFeaturedEdition(),

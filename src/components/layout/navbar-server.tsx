@@ -9,8 +9,6 @@ export default async function Navbar() {
     | {
         email?: string;
         name?: string | null;
-        isPremium?: boolean;
-        plan?: string;
       }
     | undefined;
 
