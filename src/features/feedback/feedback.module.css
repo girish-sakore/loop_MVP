@@ -1,0 +1,125 @@
+.root {
+  --paper: #F1E6CC;
+  --card: #FBF3E0;
+  --ink: #1E1B2E;
+  --muted: #4A4560;
+  --accent: #C13A22;
+  --on-accent: #FBF3E0;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.cta {
+  margin-top: 20px;
+  width: 100%;
+  height: 56px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: Anton, Impact, sans-serif;
+  font-size: 20px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.cta:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.cta:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: 0 5px 0 var(--ink); }
+.ctaAlt { background: var(--card); color: var(--ink); }
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(30, 27, 46, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 430px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.title {
+  margin: 0;
+  font-family: Anton, Impact, sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.intro {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.question {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.questionLabel { font-weight: 700; font-size: 15px; }
+
+.options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pill {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.pillOn { background: var(--ink); color: var(--card); }
+
+.rating { min-width: 48px; padding: 8px 0; text-align: center; }
+
+.field {
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.error { margin: 12px 0 0; color: var(--accent); font-size: 13px; font-weight: 700; }
+
+.later {
+  display: block;
+  margin: 14px auto 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: underline;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.root :focus-visible,
+.sheet :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

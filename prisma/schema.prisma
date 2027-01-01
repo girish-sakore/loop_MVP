@@ -34,7 +34,50 @@ model User {
   promoGrants   PremiumGrant[]
   promoAttempts PromoAttempt[]
 
+  gameFeedback GameFeedback[]
+
   @@map("user")
+}
+
+enum FeedbackDifficulty {
+  TOO_EASY
+  JUST_RIGHT
+  TOO_HARD
+}
+
+enum LearnedLevel {
+  YES
+  A_LITTLE
+  NO
+}
+
+enum WantMore {
+  YES
+  MAYBE
+  NO
+}
+
+model GameFeedback {
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  editionId      String
+  gameId         String             // same as the snapshot node id
+  rating         Int                // 1 to 5
+  difficulty     FeedbackDifficulty
+  learned        LearnedLevel
+  wantMore       WantMore
+  hasWrongAnswer Boolean            @default(false)
+  tags           String[]
+  comment        String?            @db.VarChar(500)
+  details        String?            @db.VarChar(1000)
+  context        Json               // gameType, score, correctAnswers, totalAnswers, platform
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([userId, gameId])
+  @@index([gameId])
+  @@map("game_feedback")
 }
 
 model PromoCode {
