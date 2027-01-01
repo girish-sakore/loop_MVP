@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { typeStyle } from "@/lib/matchbox/type-style";
 
 interface SummaryHeroProps {
@@ -9,13 +10,23 @@ interface SummaryHeroProps {
   totalAnswers: number;
   category: string;
   label?: string; /** Chip text. Defaults to "Completed". Replay passes "Replay Summary". */
+  /** Optional action rendered at the bottom of the card, e.g. the feedback button. */
+  footer?: ReactNode;
 }
 
-export function SummaryHero({ editionTitle, totalStages, score, correctAnswers, totalAnswers, category, label  }: SummaryHeroProps) {
+export function SummaryHero({
+  editionTitle,
+  totalStages,
+  score,
+  correctAnswers,
+  totalAnswers,
+  category,
+  label,
+  footer,
+}: SummaryHeroProps) {
   const accuracy =
     totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : 0;
 
-  // Optional: make the headline reflect performance instead of always "Nicely done."
   const headline =
     accuracy >= 90 ? "Outstanding!" : accuracy >= 70 ? "Nicely done." : "Good effort.";
   const subline =
@@ -54,34 +65,7 @@ export function SummaryHero({ editionTitle, totalStages, score, correctAnswers, 
           </div>
         </dl>
 
-        <div className="share">
-          <button
-            type="button"
-            className="share-btn"
-            id="shareBtn"
-            aria-expanded="false"
-            aria-controls="shareTray"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="18" cy="5" r="3" />
-              <circle cx="6" cy="12" r="3" />
-              <circle cx="18" cy="19" r="3" />
-              <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
-            </svg>
-            Share your score
-          </button>
-          <div className="share-tray" id="shareTray" hidden>
-            <a className="wa" id="shWa" target="_blank" rel="noopener" href="#">
-              WhatsApp
-            </a>
-            <a className="xx" id="shX" target="_blank" rel="noopener" href="#">
-              X
-            </a>
-            <button type="button" id="shCopy">
-              Copy
-            </button>
-          </div>
-        </div>
+        {footer}
       </section>
     </div>
   );
