@@ -327,31 +327,72 @@ function AttemptPips({ left, max }: { left: number; max: number }) {
 
 /* ---------- intro ---------- */
 
-function Intro({ stage, onStart, disabled }: { stage: DragMatchPairsStage; onStart: () => void; disabled?: boolean }) {
-  const preview = stage.pairs.slice(0, 2);
+/** One demo row. The shapes are made up, so no real answer is given away. */
+function DemoRow({ want, has, move }: { want: string; has: string; move: "down" | "up" }) {
   return (
-    <div className="flex min-h-[calc(100dvh-86px)] flex-col bg-[#f6f2ec] px-5 pb-12 pt-8 text-[#0b0b0f]">
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <div aria-hidden="true" className="mb-10 grid w-full max-w-[360px] grid-cols-2 gap-3">
-          {preview.map((pair, index) => (
-            <div
-              key={pair.id}
-              className={`rounded-2xl border-[3px] border-[#0b0b0f] bg-[#fffdf7] p-4 text-left shadow-[0_5px_0_rgba(11,11,15,0.18)] ${index === 1 ? "translate-y-5" : "-translate-y-2"}`}
-            >
-              <div className="mb-3 h-2 w-10 rounded-full bg-[#85cb57]" />
-              <p className="line-clamp-4 text-xs font-bold leading-snug">{pair.clue}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mb-3 text-[11px] font-extrabold uppercase tracking-widest text-[#5fa43a]">{stage.introLabel ?? "Drag to match"}</p>
-        <h1 className="font-display text-[36px] leading-none">{stage.question}</h1>
-        <p className="mx-auto mt-3 max-w-[340px] text-[15px] font-semibold leading-snug text-[#343238]">{stage.prompt}</p>
+    <div className="dmp-demo-row grid h-[76px] grid-cols-[1fr_46%]">
+      <div className="flex items-center gap-3 px-3">
+        <span className="text-2xl leading-none">{want}</span>
+        <span className="flex flex-1 flex-col gap-1.5">
+          <span className="h-2 w-full rounded-full bg-[#0b0b0f]/20" />
+          <span className="h-2 w-2/3 rounded-full bg-[#0b0b0f]/20" />
+        </span>
       </div>
+      <div className="border-l-2 border-[#0b0b0f] p-2">
+        <div className={`dmp-demo-${move} relative z-10 flex h-full items-center justify-center rounded-[10px] border-2 border-b-4 border-[#0b0b0f] bg-[#fffdf7]`}>
+          <span className="text-2xl leading-none">{has}</span>
+          <GripIcon className="absolute right-2 top-2 h-3 w-2 text-[#746a5c]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Intro({ stage, onStart, disabled }: { stage: DragMatchPairsStage; onStart: () => void; disabled?: boolean }) {
+  const attempts = Math.max(1, stage.attemptsAllowed);
+  const steps = [
+    "Every clue starts with the wrong photo.",
+    "Drag one photo onto another to swap them. You can also tap one, then the other.",
+    `Check your answers. Correct matches lock in. You have ${attempts} ${attempts === 1 ? "attempt" : "attempts"}.`,
+  ];
+
+  return (
+    <div className="flex min-h-[calc(100dvh-86px)] flex-col bg-[#f6f2ec] px-5 pb-8 pt-6 text-[#0b0b0f]">
+      <style>{`
+        @keyframes dmp-down { 0%,25% { transform: translate(0,0) } 35% { transform: translate(-10px,38px) scale(1.05) } 45%,90% { transform: translate(0,76px) } 100% { transform: translate(0,0) } }
+        @keyframes dmp-up { 0%,25% { transform: translate(0,0) } 35% { transform: translate(10px,-38px) } 45%,90% { transform: translate(0,-76px) } 100% { transform: translate(0,0) } }
+        @keyframes dmp-lock { 0%,52% { background-color: #fffdf7 } 60%,90% { background-color: #d9f2c4 } 100% { background-color: #fffdf7 } }
+        .dmp-demo-down { animation: dmp-down 4s ease-in-out infinite; }
+        .dmp-demo-up { animation: dmp-up 4s ease-in-out infinite; }
+        .dmp-demo-row { animation: dmp-lock 4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .dmp-demo-down, .dmp-demo-up, .dmp-demo-row { animation: none; } }
+      `}</style>
+
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <p className="mb-2 text-[13px] font-extrabold text-[#5fa43a]">{stage.introLabel ?? "Swap to match"}</p>
+        <h1 className="font-display text-[32px] leading-none">{stage.question}</h1>
+        <p className="mx-auto mt-3 max-w-[340px] text-[15px] font-semibold leading-snug text-[#343238]">{stage.prompt}</p>
+
+        <div aria-hidden="true" className="mt-6 w-full max-w-[300px] divide-y-2 divide-[#0b0b0f] overflow-hidden rounded-[16px] border-2 border-b-4 border-[#0b0b0f] bg-[#fffdf7] text-left">
+          <DemoRow want="●" has="▲" move="down" />
+          <DemoRow want="▲" has="●" move="up" />
+        </div>
+
+        <ol className="mt-6 w-full max-w-[340px] space-y-2.5 text-left">
+          {steps.map((step, i) => (
+            <li key={step} className="flex items-start gap-3 text-[14px] font-semibold leading-snug">
+              <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full border-2 border-[#0b0b0f] bg-[#fffdf7] text-[12px] font-extrabold">{i + 1}</span>
+              <span className="pt-0.5">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       <button
         type="button"
         onClick={onStart}
         disabled={disabled}
-        className="h-14 w-full max-w-[340px] self-center rounded-full border-[3px] border-[#0b0b0f] bg-[#85cb57] text-[16px] font-extrabold text-[#0b0b0f] shadow-[0_4px_0_#0b0b0f] transition active:translate-y-1 active:shadow-[0_1px_0_#0b0b0f] disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-6 h-14 w-full max-w-[340px] self-center rounded-full border-[3px] border-[#0b0b0f] bg-[#85cb57] text-[16px] font-extrabold text-[#0b0b0f] shadow-[0_4px_0_#0b0b0f] transition active:translate-y-1 active:shadow-[0_1px_0_#0b0b0f] disabled:cursor-not-allowed disabled:opacity-50"
       >
         Start matching
       </button>
