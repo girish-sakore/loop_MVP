@@ -8,6 +8,7 @@ import {
   FEEDBACK_TAG_LABELS,
   type FeedbackTag,
 } from "@/features/feedback/constants";
+import "../../app/matchbox.css";
 
 export type FeedbackValues = {
   rating: number;
@@ -265,7 +266,7 @@ export function FeedbackButton({
 
           <button
             type="button"
-            className={styles.cta}
+            className="feedback-form-btn go"
             disabled={!ready || saving}
             onClick={submit}
           >
@@ -280,16 +281,17 @@ export function FeedbackButton({
   );
 
   return (
-    <div className={styles.root}>
-      <button
-        type="button"
-        className={`${styles.cta} ${sent ? styles.ctaAlt : ""}`}
-        onClick={() => setOpen(true)}
-      >
-        {sent ? "Feedback sent ✓" : "Share feedback"}
-      </button>
+    <>
+      <div className="share">
+        <button type="button" className="share-btn" onClick={() => setOpen(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          {sent ? "Feedback sent ✓" : "Share feedback"}
+        </button>
+      </div>
 
       {open && mounted && createPortal(sheet, document.body)}
-    </div>
+    </>
   );
 }
